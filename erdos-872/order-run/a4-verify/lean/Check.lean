@@ -10,3 +10,6 @@ import OrderAudit
 #print axioms OrderAudit.Weighted.L_le_of_budget
 #print axioms OrderAudit.Weighted.L_le_of_moment
 #print axioms OrderAudit.dilation
+#print axioms OrderAudit.Roots.cutoff
+#print axioms OrderAudit.PrimePhase.aggregate
+#print axioms OrderAudit.PrimePhase.restart
