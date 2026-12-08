@@ -46,11 +46,30 @@ def check(n, audit):
     print(n, len(roots), q.count(0) - 1, *(f"{moment(c):.5f}" for c in (.01, .1, .3, .5)))
 
 
+def check_dilation(limit):
+    for n in range(2, limit + 1):
+        p = least_factors(n)
+        _, q = partition(n, p)
+        f = [1] * (n + 1)
+        for x in range(2, n + 1):
+            f[x] = max(x * p[x], f[x // p[x]])
+        assert sum(v <= n for v in f[1:]) == q.count(0) - 1
+        for a in range(2, n + 1):
+            X = n // a
+            small = sum(v < a for v in q[1:])
+            uncovered = sum(v <= n for v in f[1:X + 1])
+            assert small <= n - a * (X - uncovered), (n, a, small, uncovered)
+    print(f"all dilations pass: 2 <= A <= N <= {limit}")
+
+
 if __name__ == "__main__":
     args = ArgumentParser()
     args.add_argument("sizes", type=int, nargs="*", default=[32, 127, 1000, 10000, 100000, 1000000])
     args.add_argument("--audit", action="store_true")
+    args.add_argument("--dilation", type=int, default=0)
     opts = args.parse_args()
     print("N #roots #uncovered M(.01) M(.1) M(.3) M(.5)")
     for n in opts.sizes:
         check(n, opts.audit)
+    if opts.dilation:
+        check_dilation(opts.dilation)
