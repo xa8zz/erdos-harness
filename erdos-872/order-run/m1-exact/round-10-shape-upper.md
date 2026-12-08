@@ -10,6 +10,19 @@ the saving exponent of either starter equals that crossing.
 At `.601` the *same* 11,020 by 326 state space gives
 `2.003155014`, which is on the wrong side of two.
 
+The 177-shape reverse refinement, 19,590 fine states and 390
+terminal classes, verifies
+\[
+ P_{\rm clone,full}(.60065)\le1.999909377,\qquad
+ P_{\rm clone,full}(.601)\le2.002111108 .
+\]
+The rational chord with upper-endpoint weight \(144/3500\)
+therefore gives
+\(P_{\rm clone,full}(.6006644)\le249999995313/125000000000<2\).
+Both are unrestricted integer positive-vector checks, using
+16-bit upward-rounded secondary factors. This does not certify
+`.601` or a new actual S strategy.
+
 **A nonlinear upper operator.** Keep M2's six largest-atom
 aggregate types for a newly integrated high root, but divide
 each type into disjoint true rank-3/4 shape classes and an
@@ -90,6 +103,8 @@ not needed for the native `.60048` sign.
 
 ```sh
 OMP_NUM_THREADS=8 python3 upper_shapes.py .60048 native
+OMP_NUM_THREADS=8 python3 upper_shapes.py .60065 reverse
+OMP_NUM_THREADS=8 python3 upper_shapes.py .601 reverse
 OMP_NUM_THREADS=8 python3 make_high_shapes.py native /tmp/high.gz
 cmp /tmp/high.gz highshapes-native.json.gz
 ```
