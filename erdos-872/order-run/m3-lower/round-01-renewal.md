@@ -279,8 +279,9 @@ children increases this entropy by at most
 \]
 For the last inequality telescope the \(c_i\) terms and use
 \((c_{i+1}-c_i)h(c_i)\le K(\rho-1)\).
-On arbitrarily wide capacity ranges with \(A\ge1\), let \(l\to\infty\)
-then \(\rho\downarrow1\); uniform \(K\) must be at least \(1/\log2\).
+On capacity ranges with arbitrarily large multiplicative ratio \(B/A\)
+and \(A\ge1\), let \(l\to\infty\) then \(\rho\downarrow1\); uniform
+\(K\) must be at least \(1/\log2\).
 The packet construction reaches this infimum. On a single tree with
 singleton leaves and immediate splitting at the integer size threshold,
 the finite identity \(\sum_{c=1}^{N-1}\#\text{parts}(c)=
