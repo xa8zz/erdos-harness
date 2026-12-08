@@ -47,7 +47,8 @@ root the actual first move is $2^k$. Inside the node:
    a consecutive batch of $B^{h-i}$ values in $P_i$: this is one cell.
    A skinny assignment $e$ specifies just one value in that batch.
    With $W_{\alpha,e}$ the *original* number of targets extending $\alpha$
-   and $e$, process cells in decreasing order of
+   and $e$, use **one priority queue over all supports $J$ at this node**,
+   processing cells in decreasing order of
    $\max_{e\text{ in cell}}\lambda^{i-1}W_{\alpha,e}$. Zero cells can be
    skipped.
 2. In the cell keep all $a$ with $W_{\alpha,e(a)}>0$ whose skinny
@@ -70,7 +71,12 @@ root the actual first move is $2^k$. Inside the node:
    strategy; abandon a virgin child on a threat there; use free turns to
    open another virgin or advance an open child. This retains at least
    half the sum of local guaranteed child values. Passes/virtual
-   protections are allowed internally. See the Round 1 fiber lemma.
+   protections are allowed internally. Passes are **deferred**: an
+   outside turn does not append a pass to every inactive local transcript;
+   insert a pass only if the scheduler next gives that child Prolonger
+   another move without an intervening local attack. A threat to a virgin
+   subchild of an already-open parent must route the next P turn back to
+   that parent, not become a global free turn. See the Round 1 fiber lemma.
 
 All carriers fit. A thin eligible projection extends at least one $t\le n$.
 In a fat carrier the factor used in place of the omitted $p_h$ costs at most
@@ -201,6 +207,25 @@ $$
    =0.1049771\ldots > 1/10 .
 $$
 Consequently the same proof would give $L(n)\gg n/(\log n)^{9/10}$.
+
+## Shortener first
+
+Let $y\ge2$ be the opening integer. Replace the tag prime $2$ *everywhere*
+by the smallest prime $\ell\nmid y$. By the prime number theorem,
+$\prod_{p\le 2\log n}p>n$ eventually, so $\ell\le2\log n<Y_1$.
+The root carrier $\ell^k$ is incomparable with $y$. For the capacity
+checks, $k\log\ell=O(H^2)=o(\log Y_1)$; all comparisons of tags use
+only their exponents, so the legality and routing proofs are unchanged.
+Classify $y$ as one extra opening reply at the root. If it could damage a
+small-coordinate cell its price is at most $n/Y_1$; if it contains the
+last coordinate it spoils at most one child of mass $\le n/Y_k$.
+An outside factor or nonfitting repetition cannot divide any carrier.
+This only changes the absolute constants in $E_\varnothing$. The same
+bound holds for $L_S(n)$. Merely raising the exponent of $2$ would not
+be valid against an opening $2$.
+
+For the further improvement to **$1-\beta=17/20$** with the same two
+turn orders, see [`round-02-gap-optimization.md`](round-02-gap-optimization.md).
 
 ## Verification boundary
 

@@ -11,18 +11,24 @@ from random import Random
 
 
 class Board:
-    def __init__(self, parts, n, seed):
+    def __init__(self, parts, n, seed, first_s=None):
         self.parts = parts
         self.k = len(parts)
         self.n = n
         self.rng = Random(seed)
         self.targets = [frozenset(s) for s in product(*parts) if n // 2 < prod(s) <= n]
-        self.played = []
+        self.tag = next(p for p in (2, 3, 5, 7, 11, 13, 17, 19) if first_s is None or first_s % p)
+        self.played = [] if first_s is None else [first_s]
         self.forbidden = set()
         self.closed = set()
         self.virtual = self.exact = self.neutral = 0
         self.root = Node(self, self.k, ())
         self.samples = self.opponent_pool()
+        if first_s is not None:
+            self.exact += any(prod(t) == first_s for t in self.targets)
+            report = self.threat(first_s)
+            if report is not None:
+                self.root.receive(report)
 
     def projections(self, sups):
         for a in product(*(self.parts[i] for i in sups)):
@@ -35,7 +41,7 @@ class Board:
         return self.value(skinny) and not any(e <= skinny for e in self.forbidden)
 
     def set_carrier(self, raw, support_size):
-        z = prod(raw) * 2 ** (self.k - support_size)
+        z = prod(raw) * self.tag ** (self.k - support_size)
         assert 2 <= z <= self.n, ("capacity", z, self.n, raw)
         assert not any(z % t == 0 and t != z for t in self.played), ("illegal predecessor", raw, z, self.played)
         if any(t % z == 0 for t in self.played):
@@ -48,8 +54,8 @@ class Board:
         if y is None:
             return None
         a, e = y, 0
-        while not a % 2:
-            a //= 2
+        while not a % self.tag:
+            a //= self.tag
             e += 1
         choices = []
         for part in self.parts:
@@ -77,10 +83,10 @@ class Board:
             sups = [i for i in range(self.k) if mask >> i & 1]
             for fs in self.projections(sups):
                 p = prod(fs)
-                vals.update(p * 2**i for i in range(self.k + 2))
+                vals.update(p * self.tag**i for i in range(self.k + 2))
                 for a in self.parts[sups[0]]:
                     if a not in fs:
-                        vals.update((p * a, 2 * p * a))
+                        vals.update((p * a, self.tag * p * a))
                 vals.update((3 * p, p**2))
         return [y for y in sorted(vals) if y <= self.n]
 
@@ -219,7 +225,11 @@ if __name__ == "__main__":
         parts = [primes(1000 ** (5 ** i), w) for i, w in enumerate(widths)]
         top = prod(p[-1] for p in parts)
         for cut in (top, (top + prod(p[0] for p in parts)) // 2):
+            s_choices = (2, 6, 30, parts[0][0], 2*parts[0][0], parts[-1][0], parts[1][0]*parts[0][0])
             runs = [Board(parts, cut, i) for i in range(16)]
             vals = [b.run() for b in runs]
             print(f"{widths}: {len(runs[0].targets)} targets; exact min/max {min(vals)}/{max(vals)};"
                   f" virtual captures {sum(b.virtual for b in runs)}; deliberately neutral turns {sum(b.neutral for b in runs)}")
+            first = [Board(parts, cut, i, s) for i, s in enumerate(s_choices)]
+            vals = [b.run() for b in first]
+            print(f"Shortener-first {len(vals)} boards; tags {sorted({b.tag for b in first})}; exact min/max {min(vals)}/{max(vals)}")
