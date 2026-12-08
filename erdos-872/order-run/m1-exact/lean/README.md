@@ -39,3 +39,18 @@ The same pinned Mathlib/Lean versions in a fresh sandbox verified
 `#print axioms` on all five returned only `propext`, `Classical.choice`,
 `Quot.sound`. Source SHA-256:
 `76aa3842921858edea148c0fe4895aac2ba30f92d937737b9010fee7144b1b08`.
+
+## Exhaustion books and the online primal
+
+`StockBooks.lean` verifies six finite joints: a one-hit exhaustion
+step and phase telescoping, the repaired mixed-price cover and its
+large-stock margin, and the centered deficit bound and exact online
+rounding step for any finite action catalogue. `round-14-stock-primal.md`
+uses these with finite matrix minimax, face induction and physical
+availability. These latter implications are not claimed as Lean proofs.
+
+Verified on the same pinned v4.28.0/Mathlib in a new sandbox using
+`lake env lean -DwarningAsError=true -o /tmp/StockBooks.olean StockBooks.lean`.
+All six `#print axioms` returned only `propext`, `Classical.choice`,
+and `Quot.sound`. Source SHA-256:
+`9c2fefb48bea8f48b96abdc780f05339fbf5767050dd824eee4310ab406bdc53`.

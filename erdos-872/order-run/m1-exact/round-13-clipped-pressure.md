@@ -46,3 +46,42 @@ three dyadic exact-rank tail vectors. The `.9` producer is
 grids are its `TAIL` loop with `.6015625` replacing `.601`.
 The joined sealed chart SHA-256 is
 `f33301a7e4c4c0e9549736d6170f7982f73a5509a29c026db0252cc4b40e1c79`.
+
+## Completed 584-profile transfer
+
+```
+OMP_NUM_THREADS=64 python3 replay_clipped77.py clip
+```
+
+The full 46,468/6,468/838-state transfer on 64 cores / 160 GiB
+took 40m18.5s. At `.60122,.60118,.60114,.60110,.60107,.60104,.60102`
+the exact upper numerators over \(10^9\) are respectively
+`2000807132,2000563880,2000319185,2000074367,1999890681,1999707111,1999584805`.
+Hence the direct `.60107` sign is strict. A stronger consequence
+uses Hölder on the underlying positive path measure (never on
+the matrix's artificial filled-up rows). Put \(a=.60102\),
+\(b=.60122\), \(A=1999584805/10^9,\ B=2000807132/10^9\), and
+\[
+   s=\frac{2-A}{B-A},\qquad
+   a+s(b-a)=\frac{36736300627}{61116350000}
+                         =.6010879351761026\ldots .
+\]
+Then \(P(a+s(b-a))\le A^{1-s}B^s < (1-s)A+sB=2\); the
+AM–GM inequality is strict because \(A\ne B,\ 0<s<1\).
+The higher H12 fixed-law sign consequently gives the directed
+M1 enclosure
+\[
+ \frac{36736300627}{61116350000}< c_{\rm clone,full}
+ \le\frac{96252449402301881}{159968636582790500}.
+\]
+Neither refined endpoint is being attributed to the original
+independent M4 standard-grid audit.
+
+One clean rational decimal slightly improves the AM–GM lower
+endpoint without evaluating logarithms. For \(t=3397/10000\),
+\(a+t(b-a)=.60108794\), and exact integers give
+\(1999584805^{6603}2000807132^{3397}
+<(2\cdot10^9)^{10000}\). `check_clipped_crossing.py` verifies
+this, all seven recorded numerators when passed the transfer stdout,
+and the preceding best arithmetic chord. The final strict ideal
+floor is therefore **`.60108794`**.
