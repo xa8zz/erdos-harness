@@ -62,10 +62,8 @@ For depth \(k\), fix \(\varepsilon=4^{-k-2}\) and let \(T_0\) be the
 last enormous lower threshold. Take \(T_{j+1}=\exp(T_j^{2D})\);
 ceilings in the local cutoff \(A=\lceil T_j\rceil\) are harmless.
 If \(N\ge T_{j+1}\), Mira's finite `V_bound_of_cover` bounds density
-by \(2\varepsilon+(1+\varepsilon)/2\) times the smaller density **in
-the following precise sense**: the additive term is \(2\varepsilon\),
-and the coefficient on the tail supremum at \(T_j\) is
-\((1+\varepsilon)/2\), since \(b\le k+1\ll\varepsilon\sqrt N\).
+by \(2\varepsilon+((1+\varepsilon)/2)M_{b+1}(T_j)\): the first term is
+additive, and the second coefficient uses \(b\le k+1\le\varepsilon\sqrt N\).
 Depth \(k\) gives \(O(2^{-k})\). Put \(S_j=4D T_j^{2D}\);
 \(S_{j+1}\le \exp(S_j)\), so \(\log^*T_k\le k+O(\log^*k)\).
 Take \(k=\lfloor\theta\log^*N\rfloor\). Here each primorial step costs
