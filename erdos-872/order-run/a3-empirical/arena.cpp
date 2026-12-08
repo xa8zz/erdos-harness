@@ -58,6 +58,8 @@ struct Board {
     }
 };
 
+#include "presweep.hpp"
+
 struct Buckets {
     vector<int> head,next,prev,key;
     int hi=0,lo;
@@ -188,18 +190,19 @@ struct Game {
     const Board& b;
     string p,s;
     int n,top,prime=2,small=2,left,moves=0,roots_fired=0,local_moves=0;
-    bool audit,trace;
+    bool audit,trace,telemetry;
     vector<char> live;
     Buckets degree;
     unique_ptr<Buckets> upq;
     vector<int> up,remaining,sweep_idx,active_idx,active_path,plays;
     unique_ptr<Fan> fan;
+    unique_ptr<PreSweep> pre;
     priority_queue<pair<int64_t,int>> burners,target_kills;
     vector<int> asset;
     vector<int64_t> kill_value;
     array<int,5> init{},scored_p{},scored_s{};
     Game(const Board& b,string p,string s,string mode):b(b),p(p),s(s),n(b.n),top(n),left(n-1),
-            audit(mode=="audit"),trace(mode=="trace"),live(n+1,1),degree(n),up(n+1),remaining(n+1),sweep_idx(n+1),active_idx(n+1){
+            audit(mode=="audit"),trace(mode=="trace"),telemetry(mode=="telemetry"),live(n+1,1),degree(n),up(n+1),remaining(n+1),sweep_idx(n+1),active_idx(n+1){
         live[0]=live[1]=0;
         if(s=="divkill") upq=make_unique<Buckets>(n);
         for(int x=2;x<=n;x++){
@@ -211,6 +214,7 @@ struct Game {
         }
         if(p=="nested")fan=make_unique<Fan>(b,0,true);
         else if(p.starts_with("fan"))fan=make_unique<Fan>(b,p.back()-'0',false);
+        if(s.starts_with("presweep_") || s.starts_with("pretop_"))pre=make_unique<PreSweep>(b,s);
         if(p.starts_with("burn"))for(int x=n/2+1;x<=n;x++) burners.emplace(burn_score(x),x);
         if(s=="topkill" || s=="rare"){
             asset.resize(n+1);kill_value.resize(n+1);
@@ -281,20 +285,25 @@ struct Game {
     }
     int sweep(int node,int path,bool recursive){
         if(!remaining[node])return 0;
+        if(pre){
+            int r=pre->choose(node,live);
+            if(r>0)return r;
+            if(r<0)path=-1;
+        }
         if(node!=1 && !recursive)return local_max(node);
         auto const& rs=b.partitions.at(n/node).roots;
         if(path>=0 && path<int(active_path.size())){
             int child=active_path[path];
-            if(remaining[child]){
+            if(remaining[child] && (!pre || !pre->deferred[child])){
                 int v=sweep(child,path+1,recursive);
                 if(v)return v;
             }
         }
         int& i=sweep_idx[node];
-        while(i<int(rs.size()) && !live[node*rs[i]])++i;
+        while(i<int(rs.size()) && (!live[node*rs[i]] || (pre && pre->deferred[node*rs[i]])))++i;
         if(i<int(rs.size()))return node*rs[i];
         int& j=active_idx[node];
-        while(j<int(rs.size()) && !remaining[node*rs[j]])++j;
+        while(j<int(rs.size()) && (!remaining[node*rs[j]] || (pre && pre->deferred[node*rs[j]])))++j;
         if(j<int(rs.size()))return sweep(node*rs[j],-1,recursive);
         return node==1 ? degree.maximum() : local_max(node);
     }
@@ -323,7 +332,7 @@ struct Game {
             }
             return degree.maximum();
         }
-        if(s=="root" || s=="rootlocal" || s=="hybrid"){
+        if(pre || s=="root" || s=="rootlocal" || s=="hybrid"){
             int x=sweep(1,0,s!="rootlocal");
             if(s=="hybrid"){
                 int g=degree.maximum();
@@ -346,8 +355,18 @@ struct Game {
         }
         if(x>n/2 && b.omega[x]<=4)++(short_turn?scored_s:scored_p)[b.omega[x]];
         if(!short_turn){
-            if(s=="root" || s=="rootlocal" || s=="hybrid")pre_pro(x);
+            if(pre || s=="root" || s=="rootlocal" || s=="hybrid")pre_pro(x);
+            if(pre)pre->note(x);
             if(fan)fan->capture(x);
+            if(telemetry){
+                int dv=0,pd=0,strong=0,strong_p=0;int64_t sq=0;
+                for(int d:b.ds(x))if(live[d]){
+                    ++dv;pd+=b.spf[d]==d;sq+=int64_t(up[d])*up[d];
+                    if(up[d]>strong){strong=up[d];strong_p=d;}
+                }
+                cerr<<moves/2+1<<","<<x<<","<<b.omega[x]<<","<<dv<<","<<pd<<","<<up[x]
+                    <<","<<strong_p<<","<<strong<<","<<sq<<","<<left<<"\n";
+            }
         }
         if(fan && fan->wt[x])fan->bank+=fan->score_unit;
         erase_vertex(x);
@@ -369,6 +388,7 @@ struct Game {
         }
     }
     void run(){
+        if(telemetry)cerr<<"P_turn,x,Omega,live_divs,live_prime_divs,live_multiples,strongest_div,strongest_up,squared_mass,live\n";
         weight before=0;
         while(left){
             bool is_s=moves%2;
@@ -383,21 +403,36 @@ struct Game {
 };
 
 int main(int argc,char** argv){
-    if(argc<4 || argc>5){cerr<<"arena N P|all S|all [audit|trace]\n";return 2;}
+    if(argc<4 || argc>5){cerr<<"arena N P|base|all S|base|all [audit|trace|telemetry]\n";return 2;}
     int n=atoi(argv[1]);if(n<2)return 2;
-    Board b(n);
     vector<string> ps={"fan2","fan3","fan4","nested","burn","lowdeg","largest"};
     vector<string> ss={"maxdeg","divkill","prime","root","rootlocal","hybrid"};
-    if(string(argv[2])!="all")ps={argv[2]};
-    if(string(argv[3])!="all")ss={argv[3]};
-    cout<<"n,P,S,length,root_fires,S_cone_nonroot,F2,P2,S2,F3,P3,S3,F4,P4,S4,seconds\n";
+    auto subset=[](vector<string>& names,const vector<string>& extras,string selection){
+        if(selection=="base")return;
+        names.insert(names.end(),extras.begin(),extras.end());
+        if(selection=="all")return;
+        if(find(names.begin(),names.end(),selection)==names.end())throw invalid_argument(selection);
+        names={selection};
+    };
+    subset(ps,{"burnsq","burnsqrt"},argv[2]);
+    string sn=argv[3];
+    if(sn.starts_with("presweep_") || sn.starts_with("pretop_"))ss={sn};
+    else subset(ss,{"topkill","rare"},sn);
+    string mode=argc==5?argv[4]:"";
+    if(mode!="" && mode!="audit" && mode!="trace" && mode!="telemetry")throw invalid_argument(mode);
+    Board b(n);
+    cout<<"n,P,S,length,root_fires,S_cone_nonroot,F2,P2,S2,F3,P3,S3,F4,P4,S4,seconds,pre_top,pre_local,pre_good,pre_last_good,pre_deferred\n";
     for(const auto& p:ps)for(const auto& s:ss){
         auto start=chrono::steady_clock::now();
-        Game game(b,p,s,argc==5?argv[4]:"");
+        Game game(b,p,s,mode);
         game.run();
         double secs=chrono::duration<double>(chrono::steady_clock::now()-start).count();
         cout<<n<<","<<p<<","<<s<<","<<game.moves<<","<<game.roots_fired<<","<<game.local_moves;
         for(int k=2;k<=4;k++)cout<<","<<game.init[k]<<","<<game.scored_p[k]<<","<<game.scored_s[k];
-        cout<<","<<secs<<endl;
+        cout<<","<<secs;
+        if(game.pre)cout<<","<<game.pre->top_moves<<","<<game.pre->local_moves<<","<<game.pre->top_tracked
+                        <<","<<game.pre->last_top_tracked<<","<<game.pre->top_deferred;
+        else cout<<",0,0,0,0,0";
+        cout<<endl;
     }
 }

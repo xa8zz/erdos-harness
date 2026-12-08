@@ -30,6 +30,8 @@ def check(binary, n, pro, short):
         return rs
 
     live, marked, active_path = U.copy(), set(), []
+    pres = short.startswith(("presweep_", "pretop_"))
+    done, deferred, pro_moves = set(), set(), []
     nested = pro == "nested"
     k = int(pro[-1]) if pro.startswith("fan") else 0
     r = 32 if nested else 2**k - 2
@@ -46,13 +48,37 @@ def check(binary, n, pro, short):
         local = {x for x in live if x % node == 0}
         if not local:
             return set()
+        if pres and node not in done and (node == 1 or short.startswith("presweep_")):
+            q = n//node
+            _,a,b = short.split("_")
+            pset = {p for p in range(2,q+1) if len(factors[p]) == 1 and
+                    int(a)-1e-14 <= 100*math.log(p)/math.log(q) <= int(b)+1e-14}
+            lg = {p for p in pset if p*node in live}
+            children = [node*t for t in roots(q)]
+            if lg:
+                h = {p:0.0 for p in lg}
+                for t in roots(q):
+                    fs = factors[t]
+                    if t*node not in live or len(fs)<2 or len(set(fs))!=len(fs) or not set(fs)<=pset:
+                        continue
+                    E = [p for p in fs if not any(x%(node*p)==0 for x in pro_moves)]
+                    u = lambda p:math.log(p)/math.log(q)
+                    w = (q//t)/math.log(2*(q//t))**.431
+                    price = w/((1+u(min(fs)))*(1+sum(map(u,fs))-u(min(fs)))) if len(E)==len(fs) else w/(1+sum(map(u,E)))
+                    for p in lg & set(fs):
+                        h[p] += price
+                m = max(h.values())
+                return {node*min(p for p in lg if abs(h[p]-m)<1e-13)}
+            done.add(node)
+            deferred.update(z for z in children if any(x%z==0 for x in pro_moves))
+            path = []
         if node != 1 and short == "rootlocal":
             return {min(local, key=lambda x: (-degree(x, local), x))}
-        if path:
+        if path and path[0] not in deferred:
             result = expected_sweep(path[0], path[1:])
             if result:
                 return result
-        children = [node * r for r in roots(n // node)]
+        children = [node * r for r in roots(n // node) if node*r not in deferred]
         for z in children:
             if z in live:
                 return {z}
@@ -72,6 +98,7 @@ def check(binary, n, pro, short):
         f = family & live
         w = weights()
         if i % 2 == 0:
+            pro_moves.append(x)
             bank_before = score + sum(w.values())
             if f and (nested or k):
                 assert x in f
@@ -110,7 +137,7 @@ def check(binary, n, pro, short):
                     break
                 active_path.append(child)
                 node = child
-        elif short in ("root", "rootlocal"):
+        elif short in ("root", "rootlocal") or pres:
             assert x in expected_sweep(1, active_path), (n, pro, short, i, x, "sweep")
         elif short == "maxdeg":
             assert degree(x, live) == max(degree(z, live) for z in live)
@@ -145,6 +172,9 @@ if __name__ == "__main__":
     runs = list(itertools.product((17, 45, 100, 160), ("fan2", "fan3", "fan4", "nested", "burn"),
                                   ("root", "rootlocal", "maxdeg", "divkill", "prime")))
     runs += list(itertools.product((45,100), ("burn", "burnsq", "burnsqrt"), ("topkill", "rare")))
+    runs += list(itertools.product((45,100,255), ("burnsq", "fan3"),
+                                   ("presweep_1_49","presweep_15_40","pretop_1_49")))
+    runs += [(512,"fan2","presweep_1_49"),(1000,"fan2","presweep_1_49")]
     for case in runs:
         check(args.binary, *case)
     print(f"{len(runs)} independent trace replays checked (legality, maximality, selector, reply, bank)")

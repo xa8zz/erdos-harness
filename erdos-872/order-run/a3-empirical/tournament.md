@@ -31,6 +31,7 @@ The uncapped all-scale recursive root sweep does **not** crush high-rank fans at
 g++ -O3 -march=native -std=c++20 -Wall -Wextra -Werror arena.cpp -o /tmp/a3-arena
 python check_arena.py /tmp/a3-arena
 /tmp/a3-arena 100 all all audit
+/tmp/a3-arena 1000000 base base > original-grid-1M.csv
 /tmp/a3-arena 1000000 all all > matrix-1M.csv
 python analyze.py tournament.csv .
 ```
