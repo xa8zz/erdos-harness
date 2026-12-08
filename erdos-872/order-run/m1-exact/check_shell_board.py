@@ -23,7 +23,7 @@ def main():
     R=100000;N=32*D[0]*R**2;w=(6,4,5);x=(4,4,5)
     assert all(v*r*R**2<=N and 100*N<101*v*r*R**2 for v,r in zip(D,M))
     assert prod(D)>N
-    stocks=[[],[]];support=[{2,D[0]},{3,5,D[1]}];tagset=set();hits=0;divs=0
+    stocks=[[],[]];support=[{2,D[0]},{3,5,D[1]}];tagset=set();exterior=set();hits=0;divs=0
     for i,(lo,hi) in enumerate([(9000,9400),(10900,11300),(690000,690500)]):
         primes=[p for p in range(lo,hi+1) if all(p%a for a in range(2,isqrt(p)+1))]
         assert len(primes)>=2*x[i]
@@ -40,6 +40,8 @@ def main():
                 assert (d*prod(ps)<=N)==legal
                 if not legal:continue
                 assert d*r*prod(ps)<=N
+                if {i for _,i in group}=={0,2}:
+                    exterior.update(d*s*prod(ps) for s in ds)
                 hits+=1
                 for z in [1,d]:
                     for s in ds:
@@ -50,6 +52,8 @@ def main():
                                 divs+=1
     assert len(tagset)==2*dot(w,x)
     assert min(tagset)*(2*11212)**2>9*N and max(tagset)<=N
+    assert exterior.isdisjoint(tagset) and len(exterior)==2*4*5*6
+    assert min(exterior)*(2*11212)**2>9*N and max(exterior)<=N
     C=menu([(2,0,0),(0,2,0),(1,1,0),(1,0,1),(0,1,1)]);V=bellman(C,w,x)
     def after(y,c):return tuple(a-b for a,b in zip(y,c))
     def start(y):return max(dot(w,c)+V[after(y,c)] for c in C if all(a>=b for a,b in zip(y,c)))
@@ -58,7 +62,7 @@ def main():
     assert (V[x],first,double)==(39,45,50) and lower==double
     print(N.bit_length(),"bit literal board;",len(tagset),"unit upper-shell tags;",
           hits,"real rich single/pairs;",divs,"concrete divisor checks;",
-          "empty S-first",first,"empty P-first",double)
+          len(exterior),"unmarked tight-row targets; empty S-first",first,"empty P-first",double)
 
 
 if __name__=="__main__":main()

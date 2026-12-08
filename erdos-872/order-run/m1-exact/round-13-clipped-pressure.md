@@ -46,6 +46,17 @@ three dyadic exact-rank tail vectors. The `.9` producer is
 grids are its `TAIL` loop with `.6015625` replacing `.601`.
 The joined sealed chart SHA-256 is
 `f33301a7e4c4c0e9549736d6170f7982f73a5509a29c026db0252cc4b40e1c79`.
+`OMP_NUM_THREADS=64 python3 make_clipped77_chart.py /path/to/OUT.gz`
+runs all four producers (raw 584-profile chart, `.9` uniform
+moments, and the three rank loops as a group) and checks the
+joined digest. Supplying `OUT RAW UNIFORM R5 R6 R7` instead
+performs only the join. The completed component outputs
+rejoined to the sealed digest; the full integrated command was
+not rerun a second time after the individual expensive jobs.
+The `.9` six-bin cap is summed on its **own** type labels; the
+clipped `.6015625` state boundaries inside those six groups
+need not and do not agree. No individual `.9` moment is
+apportioned to a clipped state.
 
 ## Completed 584-profile transfer
 

@@ -66,3 +66,26 @@ on *all* local phases gives \(\epsilon<1/52\).
 The test is a sufficient condition, not a proof that the weighted
 global divisor portfolio passes it or that unmarked simultaneous
 upper-shell receipts are free.
+
+**A literal obstruction to free exterior rows.** On the physical
+two-anchor board, the matching P starts its chosen copy with
+\(3n/2+O(1)\) rich \((1,0,1)\) pickups. Each such carrier
+newly P-downs the six different exterior targets
+\[
+                    D_j t p_1p_3,\qquad t\mid M_j .
+\]
+They are all \(\asymp N\), hence in \(T_N\), and none is a
+marked single-private-prime target in either copy. Such a
+target could not have been down earlier while a current
+private prime divisor was live. Nor could it have been up:
+the actual rich carrier is still attainable. Distinct pairs
+give disjoint sets of six. Thus P can earn the matched marked
+score and at least \(9n-O(1)\) *actual additional unit tags*
+on these moves, against every S reply in the chosen copy.
+For an outside book with \(1-q_B\ge\eta\) on those targets,
+the tight mixed-pickup rows alone have total fresh exterior
+release at least \(9\eta n-O(1)\). If \(\eta>1/36\) this
+exceeds the whole \(n/4\) frozen local saving before any
+independently proved exterior collateral credit. This
+falsifies an uncoupled transfer of the local saving; it is
+not a no-improvement theorem for a genuine shared-state S policy.
