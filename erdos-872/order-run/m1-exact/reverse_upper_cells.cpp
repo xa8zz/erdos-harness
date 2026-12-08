@@ -55,6 +55,16 @@ int main(int argc,char**argv){
         for(int k=0;k<4;k++)std::cout<<" "<<lo[k]<<" "<<hi[k];
         std::cout<<" "<<mass;
         if(argc==8)for(int k=0;k<r;k++)std::cout<<" "<<U(W(Q)*Q/th[k])<<" "<<up(W(Q)*Q,tl[k]);
+        if(std::getenv("M1_HIGH_CLIP_LARGEST")){
+            U left=U(W(a.j[0])*Q/a.n[0]),right=up(W(a.j[0]+1)*Q,a.n[0]);
+            for(U j=0;j<6;j++){
+                U l=U(W(12-2*(j+1))*Q*Q/((j+1)*(th[1]-Q)));
+                U h=j?up(W(12-2*j)*Q*Q,j*(tl[1]-Q)):Q;
+                U x=std::max(left,l),y=std::min(right,h);
+                U frac=y>x?std::min(Q,(y-x)*a.n[0]):0;
+                std::cout<<" "<<up(W(mass)*frac,Q);
+            }
+        }
         std::cout<<"\n";
     }
 }

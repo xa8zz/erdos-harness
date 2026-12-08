@@ -10,6 +10,8 @@ int main(int argc,char**argv){
     std::ifstream in(argv[1]),pf(argv[2]);int n0,np;in>>n0;pf>>np;
     bool typed=argc>=4,relative=argc>=5;std::vector<H>h,p(np),ax(np),types;std::vector<Relative>rel;
     std::vector<int>lo,hi,groups;std::vector<std::array<int,6>>ids;
+    bool clipped=std::getenv("M1_HIGH_CLIP_LARGEST");
+    std::vector<std::array<U,6>>binmass;
     std::map<std::pair<int,int>,int>cls;
     for(auto&y:p)pf>>y.r>>y.a[0]>>y.a[1]>>y.u;
     if(argc==6){std::ifstream aa(argv[5]);int n;aa>>n;assert(n==np);
@@ -31,8 +33,10 @@ int main(int argc,char**argv){
         in>>m;
         Relative par;
         if(relative)for(int j=0;j<x.r;j++)in>>par.lo[j]>>par.hi[j];
+        std::array<U,6>bins{};if(clipped)for(auto&z:bins)in>>z;
         if(x.r<3)continue;
         if(relative)rel.push_back(par);
+        if(clipped)binmass.push_back(bins);
 #ifdef M1_HIGH_CENTER
         U tot=0;for(int j=0;j<x.r;j++)tot+=x.a[j];
         for(int j=0;j<x.r;j++)x.a[j]=W(x.a[j])*(Q-x.u)/tot;
@@ -74,7 +78,7 @@ int main(int argc,char**argv){
             Relative::List l;rel[i].walk(h[i],l,0,0,1,Q);
             for(int k=0;k<np;k++){
                 U w=Relative::price(p[k],h[i].r,l,ax[k]);
-                for(int j=lo[i];j<=hi[i];j++)ss[thr][k*ns+ids[i][j]]+=W(h[i].m)*w;
+                for(int j=lo[i];j<=hi[i];j++)ss[thr][k*ns+ids[i][j]]+=W(clipped?binmass[i][j]:h[i].m)*w;
             }
         }
         for(int k=0;k<np;k++)for(int j=0;j<ns;j++){
@@ -117,7 +121,7 @@ int main(int argc,char**argv){
                 w=up(W(w)*single,S);
             }
 #endif
-            for(int j=lo[i];j<=hi[i];j++)tot[ids[i][j]]+=W(x.m)*w;
+            for(int j=lo[i];j<=hi[i];j++)tot[ids[i][j]]+=W(clipped?binmass[i][j]:x.m)*w;
         }
         for(int i=0;i<ns;i++)rows[k][i]=up(tot[i],MS);
     }

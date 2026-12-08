@@ -12,7 +12,7 @@ def build(inp,dst,maximum,grids,chart=None):
         if r==3:return (r,*(idx(x,n) for x,n in zip(args,d[3:6])))
         return (r,*(idx(x,n) for x,n in zip(args,d[6:10])))
     fs={};gs={};ts={};out=[];fy={};tz={};pw=float(getenv("M1_UPPER_PRIME_POWER",1/3))
-    tail=int(getenv("M1_FINE_TAIL_SINGLETON","0"));assert tail in (0,1,2,3,4,5)
+    tail=int(getenv("M1_FINE_TAIL_SINGLETON","0"));assert tail in (0,1,2,3,4,5,6)
     drow=0;Q=10**9
     dg,da=map(int,getenv("M1_DIMER_GEOMETRY","1024,32").split(","))
     def slack(z,num):
@@ -62,11 +62,11 @@ def build(inp,dst,maximum,grids,chart=None):
             if chart:cover(fy,j,r,z);cover(tz,t,r,z)
             costs=z[3:-1:2]+[0]*4
             bounds=(z[2],*(z[4:-1:2]+[0]*4)[:4]) if tail in (1,2) else ()
-            if r==2 and tail==3:
+            if r==2 and tail in (3,6):
                 bounds=slack(z,drow);drow+=1
             out.append((j,g,t,r,z[1],*costs[:4],z[-1],*bounds))
     with open(dst,"w") as f:
-        if tail==3:assert drow==dg*da
+        if tail in (3,6):assert drow==dg*da
         print(len(fs),len(gs),len(ts),len(out),tail,file=f)
         for z in out:print(*z,file=f)
         if chart:
@@ -75,13 +75,18 @@ def build(inp,dst,maximum,grids,chart=None):
             radii=[b[2] for _,b in sorted(fy.items())]+[-(-10**9//(maximum+2))]*6
             ntp=emit(f,fy,tz,Path(chart[0]),chart[1],maximum,Path(chart[2]) if len(chart)>2 else None)
             d=F(getenv("M1_UPPER_MELLIN_DELTA","0"));assert 0<=d<F(1,10)
-            if d:
+            extra=[F(x) for x in getenv("M1_EXTRA_MELLIN_DELTAS","").split(",") if x]
+            assert all(0<v<F(1,10) for v in extra)
+            if d or extra:
                 from dimer_sign_row import L,lower_log
                 if ntp:radii[-6:]=[10**9//4]*(ntp+6)
-                def factor(v):
-                    z=d*F(lower_log(10**9,v),L)
+                def factor(v,amount):
+                    z=amount*F(lower_log(10**9,v),L)
                     return (10**12/(1+z+z*z/2)).__ceil__()
-                print(*(factor(v) for v in radii),file=f)
+                print(*(factor(v,d) for v in radii),file=f)
+                if extra:
+                    print(len(extra),file=f)
+                    for amount in extra:print(*(factor(v,amount) for v in radii),file=f)
 
 
 if __name__=="__main__":

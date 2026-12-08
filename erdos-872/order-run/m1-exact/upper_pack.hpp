@@ -97,23 +97,33 @@ struct Unseen{
     }
 };
 
-U complete_high_neighbor(const H&h,const H&y){
+U complete_high_neighbor(const H&h,const H&y,bool normalized_dimer=false){
     U w=S,z=U(W(h.u)*y.u/Q);Unseen un(y,h.u,y.r==1);
     for(int a=0;a<(1<<h.r)-1;a++){
-        U inv=0,c0=0,single=S;
+        U inv=0,c0=0,n0=UINT64_MAX,single=S;
         for(int b=0;b<(1<<y.r);b++){
             Opt opt;opt.insert(h,a,Q);opt.insert(y,b,h.u);opt.order();
+            bool tight=normalized_dimer&&h.r==2&&a;
+            Opt rel;if(tight){rel.insert(y,b,Q);rel.order();}
             if(b){
-                U bb=opt.get(false);
+                U bb=opt.get(false);if(tight)bb=std::min(bb,normalized(h,a,rel,false));
                 if(!(b&(b-1))){single=cp(single,bb);if(bb<MAX)inv+=up(S,bb);}else w=cp(w,bb);
             }
-            U c=opt.get(true);
+            U c=opt.get(true),ncap=tight?normalized(h,a,rel,true):UINT64_MAX;
             if(!b){
-                c0=c;if(c<UINT64_MAX&&z){single=up(W(single)*c,W(c)+z);inv+=up(W(S)*z,c);}
+                c0=c;n0=ncap;U next=single,ib=0;
+                if(c<UINT64_MAX&&z){next=up(W(single)*c,W(c)+z);ib=up(W(S)*z,c);}
+                if(ncap<UINT64_MAX&&y.u){next=std::min(next,up(W(single)*ncap,W(ncap)+y.u));ib=std::max(ib,up(W(S)*y.u,ncap));}
+                single=next;inv+=ib;
                 w=un.extra(w,c,opt,z,true);
-            }else w=un.extra(w,c,opt,z);
+            }else{
+                U next=un.extra(w,c,opt,z);
+                if(ncap<UINT64_MAX&&y.u)next=std::min(next,up(W(w)*ncap,W(ncap)+y.u));
+                w=next;
+            }
         }
-        if(c0<UINT64_MAX){U v=U(W(S)*h.u/c0);if(v>inv)single=up(W(single)*S*S,W(S)*S+W(v-inv)*single);}
+        U v=c0<UINT64_MAX?U(W(S)*h.u/c0):0;if(n0<UINT64_MAX)v=std::max(v,U(W(S)*Q/n0));
+        if(v>inv)single=up(W(single)*S*S,W(S)*S+W(v-inv)*single);
         w=up(W(w)*single,S);
     }
     return w;

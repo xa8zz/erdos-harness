@@ -25,13 +25,23 @@ else
   (cd -- "$work" && sha256sum --check "$here/checks/quad.inputs")
 fi
 
+name=quad
+bands='640 576 512 384 256 160 96 64 40 24'
+mesh=32768
+depth=160
+if [[ "${M1_QUAD_REFINEMENT:-standard}" == high ]]; then
+  name=quad-hi
+  bands='960 960 800 560 400 256 160 112 64 48'
+  mesh=49152
+  depth=192
+fi
 if [[ "${M1_USE_RECORDED_MATRIX:-0}" == 1 ]]; then
-  gzip -cd -- "$here/checks/recorded.quad.cost.gz" > "$work/result.cost"
+  gzip -cd -- "$here/checks/recorded.$name.cost.gz" > "$work/result.cost"
 else
   g++ -O3 -Wall -Wextra -Werror -std=c++20 -fopenmp "$here/tagcdf_quad.cpp" -o "$work/tagged"
   OMP_NUM_THREADS=${M1_REPLAY_THREADS:-2} M1_QUAD_CHART="$work/quad.chart" \
-    M1_BAND_SIZES='640 576 512 384 256 160 96 64 40 24' \
-    "$work/tagged" "$work/policy" "$work/body" 1 10 2 "$work/fine" 32768 160 "$work/tri.chart" > "$work/result.cost"
+    M1_BAND_SIZES="$bands" \
+    "$work/tagged" "$work/policy" "$work/body" 1 10 2 "$work/fine" "$mesh" "$depth" "$work/tri.chart" > "$work/result.cost"
 fi
-(cd -- "$work" && sha256sum --check "$here/checks/quad.cost")
+(cd -- "$work" && sha256sum --check "$here/checks/$name.cost")
 python3 "$here/sign.py" "$work/policy" "$work/result.cost" "$work/bonus" "$work/fine" "$target" 4096

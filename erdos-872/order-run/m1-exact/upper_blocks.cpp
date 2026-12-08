@@ -24,7 +24,7 @@ int main(int argc,char**argv){
             for(H*x:{&f[j],&g[k],&t[q]}){
                 x->v=std::max(x->v,v);for(int jj=0;jj<r;jj++)x->b[jj]=std::max(x->b[jj],b[jj]);
             }
-        }else if(tail==3&&r==2){
+        }else if((tail==3||tail==6)&&r==2){
             for(int jj=0;jj<5;jj++){U w;in>>w;
                 for(H*x:{&f[j],&g[k],&t[q]})x->slack[jj]=std::max(x->slack[jj],w);}
         }
@@ -96,12 +96,12 @@ int main(int argc,char**argv){
     for(int i=0;i<nf;i++)for(int j=0;j<lf;j++){
         auto&h=f[j];auto&y=f[i];U w=S;int yr=y.r<=2||i>=lf?y.r:1;
         U remains=U(W(h.u)*(y.r<=2||i>=lf?y.u:Q/2)/Q);
-        if(tail==5&&i>=lf)w=complete_high_neighbor(h,y);
+        if(tail>=5&&i>=lf)w=complete_high_neighbor(h,y,tail==6);
         else for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++){
             opt.n=0;opt.insert(h,a,Q);opt.insert(y,b,h.u);opt.order();
             if(b){
                 U bb=opt.get(false);
-                if(tail==3&&h.r==2&&a){Opt y0;y0.insert(y,b,Q);y0.order();bb=std::min(bb,normalized(h,a,y0,false));}
+                if((tail==3||tail==6)&&h.r==2&&a){Opt y0;y0.insert(y,b,Q);y0.order();bb=std::min(bb,normalized(h,a,y0,false));}
                 w=cp(w,bb);
             }
             if(tail==2||(tail==1&&!a&&!b)){
@@ -125,11 +125,11 @@ int main(int argc,char**argv){
         bool whole=i<lg&&y.r<=2;
         U sy=U(W(h.u)*(y.r<=2||i>=lg?y.u:Q/2)/Q),sz=whole?U(W(sy)*(z.r<=2?z.u:Q/2)/Q):sy,w=S;
         Unseen unseen(whole?z:y,whole?sy:h.u,whole?(k>=lt||z.r>2):(i<lg||y.r==1));
-        if(tail!=5||i<lg)for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++)for(int cc=0;cc<(whole?1<<zr:1);cc++){
+        if(tail<5||i<lg)for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++)for(int cc=0;cc<(whole?1<<zr:1);cc++){
             if(tail>=4&&whole&&!a&&!b)continue;
             opt.n=0;opt.insert(h,a,Q);opt.insert(y,b,h.u);opt.insert(z,cc,sy);opt.order();
             bool paid=tail==2||(tail==1&&!a&&!b);
-            bool tightened=tail==3&&h.r==2&&a;
+            bool tightened=(tail==3||tail==6)&&h.r==2&&a;
             Opt rel;
             if(tightened){rel.insert(y,b,Q);rel.insert(z,cc,y.r<=2||i>=lg?y.u:Q/2);rel.order();}
             if(cc&&(!paid||(cc&(cc-1)))){
@@ -189,14 +189,26 @@ int main(int argc,char**argv){
         double norm=vv[0];for(auto&x:vv)x/=norm;v.swap(vv);
     }
     std::vector<U>h(v.size());for(std::size_t j=0;j<v.size();j++){h[j]=std::llround(v[j]*1e8);assert(h[j]);}
+    int nmore=0;in>>nmore;assert(nmore>=0&&nmore<100);
+    std::vector<std::vector<U>>additional(nmore,std::vector<U>(nf));
+    for(auto&line:additional){for(auto&x:line)in>>x;assert(in);}
+    for(int trial=-1;trial<nmore;trial++){
     auto hh=hx.apply<W>(h,lf,nt);
+    if(trial>=0){
+        HighAction sc=hx;auto&fac=additional[trial];
+        for(std::size_t j=0;j<sc.total.size();j++)sc.total[j]=up(W(sc.total[j])*fac[lf+typed+j%6],S);
+        for(std::size_t j=0;j<sc.atom.size();j++)sc.atom[j]=up(W(sc.atom[j])*fac[lf+j%sc.nh],S);
+        hh=sc.apply<W>(h,lf,nt);
+    }
     U bound=0;
 #ifdef _OPENMP
 #pragma omp parallel for reduction(max:bound)
 #endif
     for(int i=0;i<nf;i++){
         auto&gr=pr.groups[pr.id[i]];std::vector<W>ss(gr.g.size());
-        for(int j=0;j<lf;j++)ss[gr.which[j]]+=W(A[std::size_t(i)*lf+j])*h[j*nt+f[i].t];
+        for(int j=0;j<lf;j++){
+            U a=A[std::size_t(i)*lf+j];if(trial>=0)a=up(W(a)*additional[trial][j],S);
+            ss[gr.which[j]]+=W(a)*h[j*nt+f[i].t];}
         for(int k=0;k<nt;k++){
             W q=0;auto b=B.data()+std::size_t(rowidx(f[i].g,k))*lg;
             if(pr.use){auto p=pr.price.data()+std::size_t(k)*(pr.N+2);
@@ -206,6 +218,7 @@ int main(int argc,char**argv){
             W n1=(q+SB*sp-1)/(SB*sp);bound=std::max(bound,up(n1*1000000000ULL,W(SA)*h[i*nt+k]));
         }
     }
+    if(trial>=0)std::cout<<"additional radius "<<trial+1<<": ";
     std::cout<<"two known future roots "<<nf<<"/"<<ng<<"/"<<nt;
 #ifdef M1_CENTROID_RADAR
     std::cout<<", midpoint radar (not a bound): ";
@@ -213,4 +226,5 @@ int main(int argc,char**argv){
     std::cout<<", directed upper pressure <= ";
 #endif
     std::cout<<bound<<"/1000000000\n";
+    }
 }

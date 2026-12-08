@@ -67,3 +67,16 @@ recorded cost matrix's SHA-256 is
 `92f60941e62ee55a90e98685ae94c78b86d53d8886d5dc86919f37d06ea588ea`.
 Neither this local sign replay nor the earlier H9 audit of the
 coarser old law is an independent blind audit of the new machinery.
+
+On the same law the higher grid certifies `97339641076/10^14` log
+surplus at `.602`, with the same slope. Consequently the crossing is
+at most `96252449402301881/159968636582790500` and `.601696`
+has pressure at least `6250004919377103961/3125000000000000000 > 2`.
+Select this alternative using `M1_QUAD_REFINEMENT=high` and target
+`.601696` in the command above. Both complete lower matrices were
+regenerated from their compact source packages on clean machines;
+that is a source replay, not an independent mathematical review.
+
+The finer low-state geometry at the other endpoint also gives
+`P(.601) ≤ 1999845255/10^9` on 38,567/6,084/806 states; use
+`python3 upper_shapes.py .601 banked-fine` with adequate memory.
