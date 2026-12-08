@@ -93,8 +93,15 @@ For (iii), the macro bookkeeping in `round-12-endpoint-cash`
 only applies to full formal \(H,B\) cylinders. A pure physical
 credit belongs to a high slot; any per-tag eligibility is
 by nominal bin profile, not individual low identity. One
-may clip a whole mandatory signed choice or a whole original
-bin profile. At no point may one delete selected individual
+may decline a whole mandatory signed choice before opening
+its child. Do not discard a negative subprofile \(B\) of
+the single selected player's child while keeping its positive
+siblings unless a separate child really earned that
+restriction. The all-present-pure-near implementation needs
+no such operation: current high decisions and standard mark
+flags use only current-macro high data and its shared
+physical decision, and the selected \(H\) invokes its entire
+original child. At no point may one delete selected individual
 low skinnies and continue to average their mixed fees over
 the survivors. Likewise discard materially spoiled joint
 marked references in the priced stock using their registered
