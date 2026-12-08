@@ -1,5 +1,10 @@
 # A positive harmonic open band through every actual divisor rank
 
+**Later resolution at rank three:** `b397292` proves the exact
+ratio \(1/8\) by preparing the strictly cheaper repeated-small
+edge guard. The interval below is the valid general-hierarchy
+estimate, not the final rank-three value.
+
 Fix \(r\ge2\) and \(1/(r+1)<a<b<1/r\).
 Mark every product \(T\) of \(r\) distinct point primes
 \(N^a<p<N^b\), with terminal weight
