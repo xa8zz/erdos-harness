@@ -18,6 +18,16 @@ Together with the independently audited unrestricted transfer
 both-starter saving exponent; this new arithmetic certificate
 is a separate blind-audit object from that transfer.
 
+The independent `384 10 8192 112` refinement on the **same law**
+finished with log surplus \(27563899939/10^{14}\), hence
+\(P^\star_{\le4}(.602)\ge200055127799878/10^{14}\).
+Its three drift bounds are `.48825084149265`, `.67932660478598`,
+`−2.13815710060399`. With the identical fixed-law slope below
+this gives \(c_{\rm clone,full}\le
+97926083672641757/162690806682078500=.601915287469215\ldots\).
+The blind audit `25a1029` independently verified the first grid
+and slope; this refined arithmetic is not a second blind review.
+
 The **same probability law**, kept fixed when changing \(c\),
 also gives the explicit refinement
 \[

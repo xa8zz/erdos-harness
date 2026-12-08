@@ -51,6 +51,37 @@ struct Pack {
     }
 };
 
+double append_loss(const std::vector<H>& cells,const std::array<int,9>&w,int count,int limit){
+    double total=0;Pack pack;
+    for(int dep=0;dep<std::min(count,limit+1);dep++){
+        int first=count-dep-1;std::array<double,32>a{},b{};int len=0;double scale=1;
+        for(int t=first;t<count;t++){auto&h=cells[w[t]];
+            for(int k=0;k<h.r;k++)a[len++]=scale*h.a[k];
+            scale*=h.u;}
+        if(len>29)std::abort();
+        int init=(1<<cells[w[first]].r)-1,end=(1<<(len-cells[w[count-1]].r))-1;
+        for(int subset=1;subset<(1<<len);subset++)if((subset&init)!=init&&(subset&~end)){
+            int n=0;for(int z=subset;z;z&=z-1)b[n++]=a[__builtin_ctz(unsigned(z))];
+            total+=std::log1p(pack.solve(b.data(),n).first);
+        }
+    }
+    return total;
+}
+
+double parent_loss(const std::vector<H>& cells,const std::array<int,9>&w,int count){
+    std::array<double,32>a{},b{};int len=0;double scale=1,total=0;Pack pack;
+    for(int t=0;t<count;t++){auto&h=cells[w[t]];
+        for(int k=0;k<h.r;k++)a[len++]=scale*h.a[k];
+        scale*=h.u;}
+    if(len>29)std::abort();
+    int init=(1<<cells[w[0]].r)-1;
+    for(int subset=1;subset<(1<<len);subset++)if((subset&init)!=init){
+        int n=0;for(int z=subset;z;z&=z-1)b[n++]=a[__builtin_ctz(unsigned(z))];
+        total+=std::log1p(pack.solve(b.data(),n).first);
+    }
+    return total;
+}
+
 int main(int argc,char**argv){
     if(argc!=6&&argc!=7)return 2;
     std::ifstream pol(argv[1]),inp(argv[2]);long total=std::atol(argv[3]);int L=std::atoi(argv[4]);
@@ -69,6 +100,41 @@ int main(int argc,char**argv){
         inp>>h.m;
         if(reference.is_open()){double orig=0;for(int q=0;q<(c4?12:10);q++)reference>>orig;bonus[i]=std::log(orig/h.m);}
         h.m/=1.e16;ids[h.cat].push_back(i);csum[h.cat].push_back(mu[h.cat]+=h.m);
+    }
+    if(auto nstr=std::getenv("M1_PARTICLES")){
+        int parts=std::atoi(nstr);double dc=std::getenv("M1_TILT")?std::atof(std::getenv("M1_TILT")):0;
+        if(L<1||L>6||parts<2||total<2||total>1000000)return 2;
+        bool gauged=std::getenv("M1_PARENT_GAUGE");
+        struct Sample{int s=0,k=0;std::array<int,9>w{};std::array<double,9>lik{};};
+        std::vector<Sample>x(parts),y(parts);std::vector<double>z(parts),means;
+        for(int t=0;t<total;t++){
+            double norm=0;
+            for(int p=0;p<parts;p++){
+                auto& b=x[p];int s=b.s;
+                int j=std::lower_bound(cum.begin()+s*nc,cum.begin()+(s+1)*nc,unif())-cum.begin()-s*nc;
+                int k=std::lower_bound(csum[j].begin(),csum[j].end(),unif()*mu[j])-csum[j].begin();
+                if(b.k==L+1){std::move(b.w.begin()+1,b.w.begin()+b.k,b.w.begin());
+                    std::move(b.lik.begin()+1,b.lik.begin()+b.k,b.lik.begin());--b.k;}
+                int id=ids[j][k];b.w[b.k++]=id;
+                int age=s/nh/nb,bi=s/nh%nb;
+                int sn=j<cp?std::min(ages-1,age+1)*nb+j*nb/cp:j<base?(j-cp)/ca*nb/cd:
+                       j<b4?(j-base)/(cs*cb)*nb/ct:(j-b4)/k4*nb/c4;
+                b.s=sn*nh+bi*nh/nb;
+                b.lik[b.k-1]=std::log(mu[j]/P[s*nc+j])+bonus[id]-dc*std::log(cells[id].u);
+                double lg=gauged?(b.k<=L?0:b.lik[0]-parent_loss(cells,b.w,b.k)):b.lik[b.k-1]-append_loss(cells,b.w,b.k,L);
+                z[p]=norm+=std::exp(lg);
+            }
+            if(t>=12)means.push_back(std::log(norm/parts));
+            int k=0;double start=unif();
+            for(int p=0;p<parts;p++){double pos=(p+start)*norm/parts;while(k+1<parts&&z[k]<pos)++k;y[p]=x[k];}
+            x.swap(y);
+        }
+        double av=0,var=0;for(double a:means)av+=a;av/=means.size();
+        for(double a:means)var+=(a-av)*(a-av);
+        var/=means.size();
+        std::cout<<std::setprecision(10)<<"particle finite-depth rho "<<std::exp(av)<<" stepwise iid-SE "
+                 <<std::exp(av)*std::sqrt(var/means.size())<<" steps "<<means.size()<<" depth "<<L<<"\n";
+        return 0;
     }
     std::vector<int>seq(total+L+100),prior(seq.size());std::vector<double>lik(seq.size());int state=0;
     for(std::size_t i=0;i<seq.size();i++){

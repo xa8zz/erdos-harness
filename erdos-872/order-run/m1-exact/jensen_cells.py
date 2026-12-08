@@ -6,7 +6,7 @@ from dimer_sign_inputs import MS, PS, Q, ceil, floor
 from multi_sign_inputs import powerer
 
 
-def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
+def jensen(policy,path,c,pg,dg,da,tg,ta,tb,upper=False):
     h=list(map(int,Path(policy).read_text().splitlines()[0].split()))
     _,_,cp,cd,ca,_,ct,cs,cb=h[:9]
     assert pg%cp==dg%cd==da%ca==tg%ct==tg%3==ta%cs==tb%cb==dg%4==0
@@ -20,9 +20,9 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
             l,r=I(k);ll,rr=I(k+1)
             return (min(A*l,A*r)+min(B*ll,B*rr),max(A*l,A*r)+max(B*ll,B*rr))
         M,H=T(j);ml,mh=T(j+1);assert M>0
-        return M,max(u,ml/H),min(v,mh/M)
+        return H if upper else M,max(u,ml/H),min(v,mh/M)
     def add(j,u,v,lo,hi,m):
-        mi=floor(MS*m)
+        mi=ceil(MS*m) if upper else floor(MS*m)
         if mi<=0:return
         row=[j,floor(Q*u),ceil(Q*v)]
         for x,y in zip(lo,hi):row.extend((floor(Q*x),ceil(Q*y)))
@@ -30,7 +30,7 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
     for i in range(pg):
         u,v=F(i**3,2*pg**3),F((i+1)**3,2*pg**3)
         M,el,eh=moments(u,v,1,0,0)
-        add(i*cp//pg,u,v,[1-v],[1-u],M/(1-el))
+        add(i*cp//pg,u,v,[1-v],[1-u],M/(1-(v if upper else el)))
     for i in range(dg):
         u,v=F(i,3*dg),F(i+1,3*dg)
         A,B=(F(0),F(1,2)) if v<=F(1,4) else (F(1,2),F(-3,2))
@@ -41,6 +41,7 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
             coords=[(a(z,s),1-z-a(z,s)) for z in (u,v) for s in (s0,s1)]
             mean=[(a(z,sm),1-z-a(z,sm)) for z in (el,eh)]
             denom=max(x for x,y in mean)*max(y for x,y in mean)
+            if upper:denom=min(x for x,y in coords)*min(y for x,y in coords)
             add(cp+(i*cd//dg)*ca+j*ca//da,u,v,
                 [min(x for x,y in coords),min(y for x,y in coords)],
                 [max(x for x,y in coords),max(y for x,y in coords)],M/(da*denom))
@@ -49,6 +50,7 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
         u,v=F(i,4*tg),F(i+1,4*tg)
         A,B=(F(1,6),F(1,3)) if v<=F(1,6) else (F(2,3),F(-8,3))
         M,el,eh=moments(u,v,A,B,1)
+        if upper:MU,el0,eh0=moments(u,v,A,B,0)
         def a(z,s):return (1-z)/3+(A+B*z)*s
         def width(z,s):
             x=a(z,s)
@@ -78,7 +80,7 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
                 parts.append((rr,ea,llo,lhi,wl,wu))
             for k in range(tb):
                 l,h=F(k,tb),F(k+1,tb);y=(l+h)/2
-                lower=ll*(1-l)+hl*l;upper=lh*(1-h)+hh*h
+                lower=ll*(1-l)+hl*l;upperb=lh*(1-h)+hh*h
                 m=F(0)
                 for rr,ea,llo,lhi,wl,wu in parts:
                     # E[z_last]=E[(1-u-a)/2]-E[width]*y.
@@ -86,12 +88,16 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb):
                     assert den>0
                     m+=rr/den
                 m*=M/(2*ta*tb)
+                if upper:
+                    sm=(s0+s1)/2;ax=max(a(z,sm) for z in (el0,eh0));an=min(a(z,sm) for z in (el0,eh0))
+                    wid=min(3*ax-1+eh0,eh0,1-3*el0-an)/2
+                    m=MU*wid/(ta*tb*al*lower*(1-v-ah-upperb))
                 add(start+((i*ct//tg)*cs+j*cs//ta)*cb+k*cb//tb,u,v,
-                    [al,lower,1-v-ah-upper],[ah,upper,1-u-al-lower],m)
+                    [al,lower,1-v-ah-upperb],[ah,upperb,1-u-al-lower],m)
     with open(path,"w") as out:
         print(len(rows),file=out)
         for row in rows:print(*row,file=out)
 
 
 if __name__=="__main__":
-    jensen(argv[1],argv[2],argv[3],*map(int,argv[4:10]))
+    jensen(argv[1],argv[2],argv[3],*map(int,argv[4:10]),upper=len(argv)>10)

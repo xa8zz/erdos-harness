@@ -8,7 +8,7 @@ from dimer_sign_inputs import MS, PS, Q, ceil, floor
 from multi_sign_inputs import powerer
 
 
-def build(policy,c,oldfine,oldagg,fine,agg,grids,coarse,tight=False):
+def build(policy,c,oldfine,oldagg,fine,agg,grids,coarse,tight=False,upper=False):
     head=list(map(int,Path(policy).read_text().splitlines()[0].split()))
     nb,gap,cp,cd,ca,nh,ct,cs,cb,c4,k4=head
     base=cp+cd*ca+ct*cs*cb;e=1-F(c);pw=powerer(e)
@@ -22,6 +22,10 @@ def build(policy,c,oldfine,oldagg,fine,agg,grids,coarse,tight=False):
     def gdown(index):
         t=F(index,1024)
         return F(pw(1-1/t),PS)
+    @lru_cache(None)
+    def denup(index):
+        t=F(index,1024)
+        return F(pw(1-1/t)+1,PS)/(t-1)
     fine4=[];bins={}
     for iz in range(nz):
         z,v=F(iz,nz),F(iz+1,nz)
@@ -52,7 +56,11 @@ def build(policy,c,oldfine,oldagg,fine,agg,grids,coarse,tight=False):
                     da,db=gdown(floor(1024*lo[j])),gdown(floor(1024*hi[j]))
                     s=(ml[j]-lo[j])/(hi[j]-lo[j])
                     mass/=((1-s)/da+s/db)
-            mi=floor(MS*mass)
+            if upper:
+                mass=F(v*(pw(v)+1)-z*pw(z),PS)/(1+e)*F(pw(1/trlo)+1,PS)/(n1*n2*n3)
+                mass*=denup(floor(1024*lo[0]))
+                for j in (1,2):mass*=gdown(ceil(1024*hi[j]))+F(1,PS)
+            mi=ceil(MS*mass) if upper else floor(MS*mass)
             if mi<=0:continue
             Rl=Rh=F(1);limits=[]
             for a,b in zip(lo,hi):
@@ -75,4 +83,4 @@ def build(policy,c,oldfine,oldagg,fine,agg,grids,coarse,tight=False):
 
 
 if __name__=="__main__":
-    build(*argv[1:7],tuple(map(int,argv[7:11])),tuple(map(int,argv[11:15])),len(argv)>15)
+    build(*argv[1:7],tuple(map(int,argv[7:11])),tuple(map(int,argv[11:15])),len(argv)>15,len(argv)>16)
