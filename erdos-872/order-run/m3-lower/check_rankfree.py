@@ -41,8 +41,11 @@ class Board:
         self.forbidden = set()
         self.played = [] if first is None else [first]
         self.stats = Counter()
-        self.root = Node(self, ())
+        self.root = self.node(())
         self.first = first
+
+    def node(self, suffix):
+        return Node(self, suffix)
 
     def legal(self, y):
         return 2 <= y <= self.n and all(z % y and y % z for z in self.played)
@@ -50,8 +53,11 @@ class Board:
     def positive(self, s):
         return self.ext[s] and not any(all(p in s for p in f) for f in self.forbidden)
 
-    def claim(self, raw, size):
-        z = self.tag ** (self.k - size) * prod(raw)
+    def multiplier(self, size, color):
+        return self.tag ** (self.k - size)
+
+    def claim(self, raw, size, color=0):
+        z = self.multiplier(size, color) * prod(raw)
         assert 2 <= z <= self.n, ("capacity", z, raw, self.n)
         assert not any(z != y and z % y == 0 for y in self.played), (
             "unhandled divisor", z, raw, self.played, self.forbidden)
@@ -135,8 +141,8 @@ class Node:
         for t in ts:
             assert not any(b.bin_of[p] in self.child_bins for p in t[:max(h-1, 0)])
             for u in subsets(t[:max(h-1, 0)]):
-                key = self.key(u)
-                self.cells.setdefault(key, set()).add(u[0])
+                for key in self.keys(u):
+                    self.cells.setdefault(key, set()).add(u[0])
         self.prices = {}
         for key, ps in self.cells.items():
             vals = []
@@ -187,6 +193,12 @@ class Node:
         bsize = 2 ** min(floor(log2(cap)), floor(log2(len(group))))
         return (u[1:], self.b.bin_of[u[0]], group.index(u[0]) // bsize)
 
+    def keys(self, u):
+        return (self.key(u),)
+
+    def color(self, key):
+        return 0
+
     def step(self):
         b = self.b
         if self.ended:
@@ -203,7 +215,7 @@ class Node:
             fixed = key[0] + self.s
             ps = tuple(sorted(p for p in self.cells[key] if b.positive((p,) + fixed)))
             if ps:
-                z = b.claim(ps + fixed, len(fixed) + 1)
+                z = b.claim(ps + fixed, len(fixed) + 1, self.color(key))
                 b.stats["fat_claims"] += len(ps) > 1
                 if b.mixed_blocks:
                     b.stats["triadic_sector" if key[2][0] else "dyadic_sector"] += 1
@@ -220,7 +232,7 @@ class Node:
                 self.virgin.remove(p)
                 if not b.positive((p,) + self.s):
                     continue
-                self.active[p] = Node(b, (p,) + self.s)
+                self.active[p] = b.node((p,) + self.s)
             elif self.active:
                 p = next(iter(self.active))
             else:
@@ -258,8 +270,8 @@ class Node:
         low, high = groups[0][1], tuple(ps[0] for _, ps in groups[1:])
         if any(len(ps) > 1 for _, ps in groups[1:]):
             return
-        keys = {self.key((p,) + high) for p in low}
-        if len(keys) == 1 and (key := next(iter(keys))) in self.cells and key not in self.closed:
+        keys = set.intersection(*(set(self.keys((p,) + high)) for p in low))
+        if any(key in self.cells and key not in self.closed for key in keys):
             e = (low[0],) + high + self.s
             b.forbidden.add(e)
             b.stats["compound_forbidden" if len(low) > 1 else "forbidden"] += 1
