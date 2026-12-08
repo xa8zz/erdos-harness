@@ -125,12 +125,18 @@ chosen from the strict surplus. Implement the actual introduction
 with `a_j m` positions, **not** the smaller haircut as a purported
 raw cap. This releases `ω a_j` of positive gross at the introduction.
 
-Here is an explicit way to use the release. For every possible
-subsequent scored near row of this pivot assign an outstanding
-error budget at its introduction prefix. Its upper amount is
+Here is an explicit way to use the release. Snapshot the tracked
+inventory **immediately before** this pivot's formal far filtering
+or the removal of any inherited high-only ban ending at this pivot.
+Apply the formal far filter, issue the following budgets from the
+saved snapshot including old-ban ghosts, and **only then** clear
+the completing high bans. For every possible subsequent scored
+near row of this pivot assign an outstanding error budget at its
+introduction prefix. Its upper amount is
 `O_K(δ)` times the sum of `W(t)` times the positive-main discounts
-**after that scored event**, over the then-tracked original terminal
-inventory projecting to that proposed row and pivot bin (use a
+**after that scored event**, including every later positive
+`(1−ω)` haircut, over the saved original terminal inventory
+projecting to that proposed row and pivot bin (use a
 boundedly expanded shell). It is an irrevocable liability on
 that old inventory: it need not shrink or be recaptured when
 later slots are abandoned. Release it once when that row's estimate
@@ -141,7 +147,8 @@ produce no additional cost.
 To verify the bound, a positive slot's signed after-stake is no
 greater than its surviving positive gross `Σ W(t) D_after(t)`;
 all expenses are negative. For a maximizing slot replace its
-pivot by all `m` members of the bin. The introduction-old scored
+pivot by all `m` members of the bin in the pre-filter snapshot.
+The introduction-old scored
 predicates survive the swap, because none involves that variable.
 One can discard **all** subsequent predicates in this upper sum.
 The fixed larger part of the charged row is unchanged, and
@@ -171,7 +178,8 @@ factor of that same target by at most
 supporting terminal is charged at most `J_C` times at its pivot
 introduction. Choose `δ>0` so small, after `C,ω`, that the whole
 assigned budget fits inside the released `ω a_j` times its
-original discounted positive gross. This is a per-pivot haircut,
+original discounted positive gross; `a_j≥c_C` covers the
+pre-filter versus post-filter units. This is a per-pivot haircut,
 not an assumption that a future arbitrary signed row is flat. The
 same argument covers a missing viable set of size below `δm`.
 
