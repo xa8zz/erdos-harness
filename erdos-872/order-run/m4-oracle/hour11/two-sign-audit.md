@@ -103,6 +103,10 @@ probe emits a harmless compiler fallthrough warning; it is never
 invoked by these tests.
 
 The separate 7,077,888-cell full source-chart producer and
-byte-for-byte comparison was launched concurrently with the
-transfer. This report records only checks already completed;
-the source-producing job is not counted as a PASS here.
+byte-for-byte comparison also **passed**. On a second independent
+48-thread worker `python3 make_refined_shapes.py banked /tmp/rebuilt.gz`
+reconstructed the rank-three/four and banked high classes plus
+the directed rank-five/six/seven tails in 24m47.942s. The rebuilt
+gzip had exactly the same SHA above and `cmp /tmp/rebuilt.gz
+highshapes-banked.json.gz` exited zero. Neither run reused the other
+worker's intermediate outputs; both workers were terminated.
