@@ -1,0 +1,9 @@
+n,B,starter,p_policy,s_policy
+1000000,1,P,block,coupon
+1000000,1,P,block,weighted
+1000000,3,P,block,coupon
+1000000,3,P,block,weighted
+1000000,1,S,block,coupon
+1000000,1,S,block,weighted
+1000000,3,S,block,coupon
+1000000,3,S,block,weighted
