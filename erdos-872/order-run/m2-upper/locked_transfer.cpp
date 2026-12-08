@@ -358,6 +358,9 @@ int main(int argc,char**argv){
                 if(am)low_cells.push_back({a,bb,row,am});
             }
         }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) if(fast_low&&integer_pairs&&!tilted_pairs)
+#endif
         for(I j=0;j<n;++j) {
             if(!possible[j])continue;
             I cat=mm&&j>=dx?1+((j-dx)/(mm+1))*mm/b:0;

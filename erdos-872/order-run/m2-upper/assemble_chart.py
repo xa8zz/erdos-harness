@@ -2,6 +2,7 @@ from argparse import ArgumentParser
 from fractions import Fraction as F
 from pathlib import Path
 import gzip
+import hashlib
 import json
 from functools import lru_cache
 
@@ -75,7 +76,7 @@ def mellin_factor(u,delta):
     return v.__ceil__()
 
 
-def verify(low,chart,fine=None,tail=None,delta=F()):
+def verify(low,chart,fine=None,tail=None,delta=F(),witness_out=None,witness_in=None):
     data=json.loads(chart.read_text())
     with gzip.open(low,"rt") as f:
         c,m,b,t,mm,db,dc,degree,*stamp=json.loads(f.readline())
@@ -84,11 +85,12 @@ def verify(low,chart,fine=None,tail=None,delta=F()):
         high=high_rows(data,b,mm,db,dc,json.loads(fine.read_text()) if fine else None,
                        json.loads(tail.read_text()) if tail else None)
         n=len(high[0])
-        ms=[]
+        ms=[];digest=hashlib.sha256()
         for i,line in enumerate(f):
             if i<t:
                 ms.append([(j,inflate(v,c)) for j,v in enumerate(high[i])])
             else:
+                digest.update(line.encode())
                 vals=line.split()
                 assert len(vals)==n
                 ms.append([(j,int(a)) for j,a in enumerate(vals) if a!="0"])
@@ -102,14 +104,25 @@ def verify(low,chart,fine=None,tail=None,delta=F()):
         scales=[witness_scale[v] for v in radii]
     else:scales=[10**12]*n
     z=10**30
-    w=[z]*n
     def action(w):return [s*sum(a*w[j] for j,a in row) for s,row in zip(scales,ms)]
-    for _ in range(28):
-        y=action(w);h=max(y)
-        w=[max(1,a*z//h) for a in y]
+    if witness_in:
+        witness=json.loads(witness_in.read_text())
+        assert [witness[k] for k in ("c","grid","bins","memory","dimer_bins","dimer_types","degree","low_digest")]==[
+            str(c-delta),m,b,mm,db,dc,degree,digest.hexdigest()]
+        w=witness["weights"]
+        assert len(w)==n and all(type(k)==int and k>0 for k in w)
+    else:
+        w=[z]*n
+        for _ in range(28):
+            y=action(w);h=max(y)
+            w=[max(1,a*z//h) for a in y]
     bound=max(F(a,10**24*v) for a,v in zip(action(w),w))
+    if witness_in:assert F(witness["ratio"])==bound
     print("low-source stamp",stamp,"grid",m,b,mm,db,dc,degree)
     print("directed chart ratio at",c-delta,bound,f"{float(bound):.10f}",bound<2,flush=True)
+    if witness_out:
+        witness_out.write_text(json.dumps(dict(c=str(c-delta),grid=m,bins=b,memory=mm,dimer_bins=db,
+          dimer_types=dc,degree=degree,low_digest=digest.hexdigest(),ratio=str(bound),weights=w))+"\n")
     return bound
 
 
@@ -121,6 +134,8 @@ if __name__=="__main__":
     p.add_argument("--fine",type=Path)
     p.add_argument("--tail",type=Path)
     p.add_argument("--mellin-delta",type=F,default=F())
+    p.add_argument("--witness-out",type=Path)
+    p.add_argument("--witness-in",type=Path)
     a=p.parse_args()
-    v=verify(a.low,a.chart,a.fine,a.tail,a.mellin_delta)
+    v=verify(a.low,a.chart,a.fine,a.tail,a.mellin_delta,a.witness_out,a.witness_in)
     if a.require:assert v<2
