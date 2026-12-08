@@ -33,14 +33,28 @@ I survival(const Factor* f,int n,int heads,I D) {
 }
 
 int main(){
-    I m,b,comp,high4;std::cin>>m>>b>>comp>>high4;
+    I m,b,comp,high4,cm;std::cin>>m>>b>>comp>>high4>>cm;
     assert(m>=32 && m<=5000 && b>=1 && b<=128 && m%(2*b)==0);
     I d=m*2*b;
     std::vector<I> mass(m/2);
     for(auto& x:mass)std::cin>>x;
+    std::vector<I> cap(cm+1),pt(m+1);
+    if(cm){for(auto& x:cap)std::cin>>x;for(auto& x:pt)std::cin>>x;}
     std::vector<std::vector<I>> B(b+1,std::vector<I>(b+1));
     for(I v=0;v<=b;++v)B[0][v]=times(comp,high4);
-    I plus3=0;
+    I plus3=0,save=0;
+    if(cm)for(I i=1;i<m/2;++i)for(I j=1;j+1<=i && i+1+2*(j+1)<=m;++j){
+        I rh=m-i-j,rl=rh-2;
+        I cdf=cap[std::min(cm/2,cm*j/rh)];
+        if(!cdf || !rl)continue;
+        I t=std::min(2*(j+1),rh);
+        std::vector<Factor> f={{2*i,false,true},{2*j,false,true}};
+        for(I rest=2*rl;rest>0;rest-=t)f.push_back({std::min(rest,t),false,false});
+        I h=survival(f.data(),f.size(),1,2*m);
+        if(h>=high4)continue;
+        I extra=I(W(high4-h-1)*cdf/Q);
+        save+=I(W(extra)*pt[rh]/(W(Q)*(i+1)*(j+1)));
+    }
     for(I i=0;i<m/2;++i) {
         I row=1+i*2*b/m;
         I pm=up(W(mass[i])*m,m-i-1);
@@ -78,7 +92,7 @@ int main(){
             }
         }
     }
-    for(I v=0;v<=b;++v)B[0][v]+=plus3;
-    std::cout<<plus3<<"\n";
+    for(I v=0;v<=b;++v){B[0][v]+=plus3-save;assert(B[0][v]>=0);}
+    std::cout<<plus3<<" "<<save<<"\n";
     for(const auto& row:B){for(I x:row)std::cout<<x<<" ";std::cout<<"\n";}
 }
