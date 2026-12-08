@@ -1,0 +1,77 @@
+from fractions import Fraction as F
+from functools import lru_cache
+import json
+
+
+Q=10**9
+S=10**12
+
+
+def emit(out,fy,tz,chart,c,maximum,local=None):
+    def read(name):return json.loads((chart/name).read_text())
+    b=read("v2/highrows-v2.json");f=read("v3/highrows-v3-prime-fine.json");t=read("tail3/rank-ge5-rows.json")
+    assert b["Q"]==t["denominator"]==S and b["types"]==6
+    old=f["tail"];new=[min(v,w) for v,w in zip(old,t["rows"])]
+    theta=(F(c)-F(3,5))/F(3,10);assert 0<=theta<1
+    if local:
+        from upper_high_profile import indices,ycodes,zcodes
+        direct=json.loads(local.read_text())
+        assert F(direct["c"])==F(c) and maximum==2
+    @lru_cache(None)
+    def inflate(v):
+        a,d=theta.numerator,theta.denominator
+        if not a or not v:return v
+        target=v**(d-a)*(21*S)**a;l=v-1;r=21*S
+        while l+1<r:
+            m=(l+r)//2
+            if m**d<target:l=m
+            else:r=m
+        return r
+    def iv(d,n):return [F(j,d) for j in range(n+1)]
+    def hit(l,h,cuts):return tuple(j for j,(x,y) in enumerate(zip(cuts,cuts[1:])) if l<y and x<h)
+    def yprofile(z):
+        r,ul,uh,al,ah=z
+        if maximum==4:return ("high",0)
+        if r==-1:return ("high",al)
+        l,h=F(ul,Q),F(uh,Q)
+        if r==2:return ("dimer",hit(F(al,Q),F(ah,Q),iv(12,6)),hit(l,h,iv(9,3)))
+        return ("prime",hit(l,h,[F(j,144) for j in [0,1,3,6,12,24,40,60,72]]),hit(l,h,iv(48,24)))
+    def zprofile(z):
+        if maximum==4:return ("other",)
+        if z[0]!=1:return ("other",)
+        l,h=F(z[1],Q),F(z[2],Q)
+        return ("prime",hit(l,h,iv(6,3)),hit(l,h,[0,F(1,24),F(1,6)]) if h<=F(1,6) else ())
+    def listprofiles(src,mapper):
+        xs={};labels=[]
+        for j,z in sorted(src.items()):
+            assert j==len(labels)
+            p=mapper(z);labels.append(xs.setdefault(p,len(xs)))
+        return list(xs),labels
+    for j in range(6):
+        fy[len(fy)]=[-1,0,0,j,j];tz[len(tz)]=[-1,0,0,j,j]
+    ys,yi=listprofiles(fy,lambda z:(yprofile(z),ycodes(z) if local else ()))
+    zs,zi=listprofiles(tz,lambda z:(zprofile(z),zcodes(z) if local else ()))
+    print(len(ys),len(zs),file=out);print(*yi,file=out);print(*zi,file=out)
+    bi={tuple(z):j for j,z in enumerate(b["profiles"])}
+    assert f["bounds"]==[[str(F(j,48)),str(F(j+1,48)),str(z),str(w)]
+                        for j in range(24) for z,w in [(0,F(1,24)),(F(1,24),F(1,6))]]
+    for y,yd in ys:
+        for z,zd in zs:
+            fi=[]
+            if y[0]=="high":ids=[bi[y]]
+            elif y[0]=="dimer":ids=[bi["dimer",j,k] for j in y[1] for k in y[2]]
+            else:
+                zi=(0,) if z[0]=="other" else tuple(k+1 for k in z[1])
+                ids=[bi["prime",j,k] for j in y[1] for k in zi]
+                if z[0]=="prime":fi=[2*j+k for j in y[2] for k in z[2]]
+            assert ids
+            vals=[]
+            for i,rr in enumerate(b["composite_rows"]):
+                v=max(rr[j] for j in ids)
+                if fi:v=min(v,max(f["upper"][i][j] for j in fi))
+                v=inflate(new[i] if maximum==4 else v-old[i]+new[i])
+                if local:
+                    ii=indices(yd,zd,direct["rows"]);assert ii
+                    v=min(v,inflate(new[i])+max(direct["rows"][k][i] for k in ii))
+                vals.append(v)
+            print(*vals,file=out)

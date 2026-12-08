@@ -5,39 +5,48 @@ from sys import argv
 from dimer_sign_row import H2, L, MS, Q, lower_log
 
 
-def check(policy,cost,show=True):
+def check(policy,cost,show=True,credit=None):
     with open(policy) as f:
-        nb,gap,cp,cd,ca,nh,ct,cs,cb=map(int,f.readline().split())
+        head=list(map(int,f.readline().split()))
+        nb,gap,cp,cd,ca,nh,ct,cs,cb=head[:9]
+        c4,k4=head[9:11] if len(head)>9 else (0,0)
         K=[list(map(int,r.split())) for r in f]
     with open(cost) as f:
         mass=list(map(int,f.readline().split()))
         costs=[list(map(int,r.split())) for r in f]
-    base=cp+cd*ca; cats=base+ct*cs*cb; ages=max(1,gap)+1;ns=ages*nb*nh
+    base=cp+cd*ca;b4=base+ct*cs*cb;cats=b4+c4*k4;ages=max(1,gap)+1;ns=ages*nb*nh
     assert len(K)==ns and len(mass)==cats and len(costs)==ages*nh
+    if credit is not None:
+        with open(credit) as f:bonus=list(map(int,f.readline().split()))
+        assert len(bonus)==cats
+    else:bonus=[0]*cats
     assert all(len(r)==cats and min(r)>=0 and sum(r)>0 for r in K)
     assert all(not any(r[cp:]) for s,r in enumerate(K) if s//nh//nb<gap)
     sizes=[]
     for j in range(cats):
         if j<cp:sizes.append((1,F((j+1)**3,2*cp**3),j*nb//cp))
         elif j<base:sizes.append((2,F((j-cp)//ca+1,3*cd),(j-cp)//ca*nb//cd))
-        else:sizes.append((3,F((j-base)//(cs*cb)+1,4*ct),(j-base)//(cs*cb)*nb//ct))
-    sums=list(map(sum,K));P=[];rew=[];rates=[[],[]];mx=[-10**30]*3
+        elif j<b4:sizes.append((3,F((j-base)//(cs*cb)+1,4*ct),(j-base)//(cs*cb)*nb//ct))
+        else:
+            kk=(j-b4)//k4
+            sizes.append((4,F(kk+1,4*c4+kk+1),kk*nb//c4))
+    sums=list(map(sum,K));P=[];rew=[];rates=[[] for _ in range(3 if c4 else 2)];mx=[-10**30]*3
     for s,rr in enumerate(K):
         aa=s//nh//nb*nh+(s//nh%nb)*nh//nb
-        p=[0]*ns;rw=0;by=[0,0];dr=[0,0,0];tt=sums[s]
+        p=[0]*ns;rw=0;by=[0]*len(rates);dr=[0,0,0];tt=sums[s]
         for j,w in enumerate(rr):
             if not w:continue
             rank,u,ub=sizes[j]
             n=((min(ages-1,aa//nh+1) if rank==1 else 0)*nb+ub)*nh+aa%nh
             l=costs[aa][j]*(L//Q);p[n]+=w
-            rw+=w*(lower_log(mass[j]*tt,MS*w)-l-H2)
+            rw+=w*(lower_log(mass[j]*tt,MS*w)+bonus[j]-l-H2)
             if rank>1:by[rank-2]+=w*L
             if show:
                 dr[0]+=w*3**rank*(-(-L*u.numerator//u.denominator))
                 dr[1]+=w*2**rank*(isqrt(L*L*u.numerator//u.denominator)+1)
                 dr[2]+=w*(rank*H2-lower_log(u.denominator,u.numerator)+l)
         P.append(p);rew.append(rw//tt)
-        for j in range(2):rates[j].append(by[j]//tt)
+        for j in range(len(rates)):rates[j].append(by[j]//tt)
         for j in range(3):mx[j]=max(mx[j],-(-dr[j]//tt))
     for rev in (0,1):
         seen={0}
@@ -65,4 +74,4 @@ def check(policy,cost,show=True):
 
 
 if __name__=="__main__":
-    check(argv[1],argv[2])
+    check(argv[1],argv[2],True,argv[3] if len(argv)>3 else None)
