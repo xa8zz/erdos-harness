@@ -1,0 +1,8 @@
+import OrderAudit
+
+/-! Check transitive dependencies, not just the absence of `sorry` in local files. -/
+
+#print axioms OrderAudit.upper_half_target_sum
+#print axioms OrderAudit.Nested.select
+#print axioms OrderAudit.lower_of_certificate
+#print axioms OrderAudit.upper_of_robust

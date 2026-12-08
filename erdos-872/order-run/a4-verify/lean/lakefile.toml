@@ -1,0 +1,10 @@
+name = "erdos872OrderAudit"
+defaultTargets = ["OrderAudit"]
+
+[[require]]
+name = "formal_conjectures"
+git = "https://github.com/miraleung/formal-conjectures.git"
+rev = "000affb1e9dbc719f8521dc0e4e5251e9c46dfbb"
+
+[[lean_lib]]
+name = "OrderAudit"
