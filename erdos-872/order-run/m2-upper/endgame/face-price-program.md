@@ -34,17 +34,18 @@ intersection of simultaneous supportwise price constraints.
 For real weights the polytopes may have real vertices; all
 steps are rational for rational data.
 
-**Upper strategy.** A price in \(E_{J,j}\) chooses one
-controller \(j\). S strikes \(j\) after every P pickup while
-possible, even when that pickup omitted \(j\). The loss of
-the linear potential pays the whole reward. The one pickup
-which exhausts \(j\) has at most an additional \(p_j\)
-unmatched price. Then \(p_{J-j}\in K_{J-j}\); select a
-component of its convex decomposition with no greater
-dot product on the **actual remaining** stocks and recurse.
-Likewise select a component at the initial state. If the
-controller has zero stock, switch immediately. There are
-at most \(k\) switches, so the upper has \(O(1)\) error.
+**Upper strategy.** Start pairs with an S turn. A price in
+\(E_{J,j}\) chooses one controller \(j\). S strikes \(j\),
+then pairs the strike with the next P pickup even if the
+strike itself exhausted \(j\). The loss of the linear
+potential pays the whole reward. Continue until \(j\) is gone.
+Then \(p_{J-j}\in K_{J-j}\); select a component of its convex
+decomposition with no greater dot product on the **actual
+remaining** stocks and recurse. Likewise select a component
+at the initial state. If the controller has zero stock, switch
+immediately. Thus the exact upper is \(F_J(y)\) for integer
+stock \(y\) with S first, or \(F_J(y)+\max_{c\in\mathcal C}
+w\cdot c\) if P gets an unpaired opening move.
 
 **Two face facts.** For every \(p\in K_J\) and \(R\subset J\),
 \(p_R\in K_R\). By induction check a component \(E_{J,j}\).
@@ -105,3 +106,9 @@ the bounded-price potential by only \(O(1)\).
 [Three-type examples](adaptive-three-prices.md) give strict
 counterexamples to using only the older supportwise linear
 prices; their exact rates can also be read off this program.
+The [four-pool example](adaptive-four-pools.md) gives a
+same-cost rank-two counterexample for an ordinary divisor
+footprint. `check_face_prices.py` computes the two exact
+three-type values. `check_fluid_count_dp.py` independently
+compares both starters with the finite upper on 11,767
+two-type input states, including zero-reward and empty menus.
