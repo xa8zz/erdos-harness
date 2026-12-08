@@ -50,6 +50,7 @@ struct Pack {
         return {1/best,1/std::max(best,std::floor(upper+1.e-8))};
     }
 };
+#include "lookahead_probe.hpp"
 
 double append_loss(const std::vector<H>& cells,const std::array<int,9>&w,int count,int limit){
     double total=0;Pack pack;
@@ -148,6 +149,20 @@ int main(int argc,char**argv){
     }
     double tot=0,diff=0;std::array<double,32>by{};Pack pack;
     std::vector<long>count(ages*nh*nc);std::vector<double>cost(count.size());
+    if(std::getenv("M1_LOOKAHEAD_COMPARE")){
+        double o[4][5]={};
+        for(int i=100;i<100+total;i++){
+            std::array<int,9>w{};for(int k=0;k<=L;k++)w[k]=seq[i+k];
+            int r=cells[w[0]].r-1;double full=parent_loss(cells,w,L+1);
+            for(int k=2;k<=4;k++)o[r][k]+=full-lookahead_loss(cells,w,k);
+        }
+        for(int k=2;k<=4;k++){
+            std::cout<<"known successor heads "<<k-1<<" missing total parent loss per unconditional step by rank";
+            for(int r=0;r<4;r++)std::cout<<" "<<o[r][k]/total;
+            std::cout<<"\n";
+        }
+        return 0;
+    }
     for(int i=100;i<100+total;i++){
         std::array<double,32>a{},b{};std::array<int,32>dep{};int len=0;double scale=1;
         for(int t=0;t<=L;t++){auto&h=cells[seq[i+t]];
