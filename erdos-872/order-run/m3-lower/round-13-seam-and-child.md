@@ -116,6 +116,28 @@ mass \(A\), with buffer for the log-bin discretization.
 These are within-terminal gap statements, not a prohibition
 on two different terminals sharing the same physical job.
 
+For an actual prefix carried over previous true macros use
+\(K(PQ)=K(Q)+J(Q)K(P)\). At a complete safe letter its
+standalone end \(K(Q)\) is bounded by the retained monotone
+code proxy and \(J(Q)<q_J\); the seam therefore has a
+common incoming state cap. For any nonempty interior
+prefix \(T\), its first old-head term alone gives
+\(K(T)\ge J(T)\), since \(t_1\le1\). A record upper
+quantile for standalone \(K(T)\) thus also bounds
+\(K(T)+J(T)K_{\rm in}\) for the fixed conservative incoming
+state. A final or bad-band singleton gives
+\(K(Pp)=3v/(1-v)+3vK(P)\), so actual macro interfaces stay
+inside a fixed cap. The separate additive rank-tail proxy
+contracts by code distance at each concatenation as well.
+At a previous complete high tuple the strengthened
+\(>10R_{\rm entry}\) signed gap survives the *whole*
+next macro's budget and residual offset whenever an old
+coefficient is nonzero. A small bridge alone preserves
+this at its new residual; otherwise test the local new
+coefficients. Hence the next letter's conservative flags
+do not condition its output bank on hidden properties
+of an already selected ancestor.
+
 Choose in order: the base rank slope, seam/debt comparison
 constants and cap \(G\); the large fixed geometry, perturbations
 and two output scales; a sufficiently rare and protective
