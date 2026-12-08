@@ -1,5 +1,48 @@
 # Four-atom Gibbs inputs without worst-corner mass loss
 
+**Directed sign at \(c=.602\):**
+\[
+   P^\star_{\le4}(301/500)\ \ge\
+           \frac{200024248463124}{10^{14}}>2 .
+\]
+At `192 9 4096 72` the exact log surplus after the compulsory
+half is \(12124231562/10^{14}\). The three row upper bounds
+are `.48825084149265`, `.67932660478598`, `−2.1379978680337`
+for \(3^ru,2^r\sqrt u,\log(2^ru)+\)raw parent coupon cost.
+The stationary rates are 3.487427110863%..3.487427110866%
+dimers, .375876776302%...375876776305% trimers, and
+.030070142101%...030070142104% four-atom heads. These are
+results of the integer Gibbs verifier, not a particle estimate.
+Together with the independently audited unrestricted transfer
+`977652c`, the sign gives a strictly smaller than `.602`
+both-starter saving exponent; this new arithmetic certificate
+is a separate blind-audit object from that transfer.
+
+The **same probability law**, kept fixed when changing \(c\),
+also gives the explicit refinement
+\[
+ c_{\rm clone,full}\le
+ 97933803506830257/162690806682078500 < .601963.
+\]
+Only the true log likelihood changes, by
+\(-(.602-c)\mathbb E[-\log u]\) per root. `tilt_slope.py` gives
+\(\mathbb E[-\log u]\le325381613364157/10^{14}\) by exact
+category weights and a stationary upper bias test. For a fine
+cell use its integer lower \(u\) endpoint or \(10^{-64}\) as
+a temporary floor. The omitted \(\log(10^{-64}/u)_+\) is at
+most \(4(10^{-64}/u)^{1/4}\). In every state the proposal density
+relative to the true `.602` root measure is at most
+\(\max_{s,j}10^{16}p_{sj}/M'_j\), because \(m'_i\le m_i\).
+In rank \(r\) each ordered atom exceeds \(2^{-r}\): each of the
+first \(r-1\) failed crossings leaves at least half its incoming
+budget and the last atom exceeds half of that residual. Hence
+the raw rank-\(\le4\) moment at `.602+1/4` is at most
+\(\sum_{r=1}^4 2^{r^2}/(1-.602-1/4)\) by integrating \(u\)
+and dropping restrictions on the other \(r-1\) unit coordinates.
+This proves the tiny tail allowance, including cells with \(u=0\)
+as an integration endpoint. It is not a claim that every
+individual sampled digit is bounded away from zero.
+
 `multi_quad_tag.py` constructs an auditable fixed-law lower witness
 using the [all-depth tagged renewal](round-08-tagged-renewal.md).
 Its integer transition table has SHA-256
