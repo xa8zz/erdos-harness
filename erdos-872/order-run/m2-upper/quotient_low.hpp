@@ -3,11 +3,13 @@
 
 constexpr int TiltD=2048;
 double tabulated_pair(int h,int b){
-    if(b<=0||3*h+b<=TiltD)return 0.;
+    int t=h+b;
+    if(b<=0||(3*h+b<=TiltD&&12*t<5*TiltD))return 0.;
     double H=double(h)/TiltD,B=double(b)/TiltD,base=4*H*B;
     int den=0;
-    for(int n=1;n<=3&&n*h+b<=TiltD;++n)den=std::max(den,n*((TiltD-n*h)/b));
+    for(int n=1;n<=4&&n*h+b<=TiltD;++n)den=std::max(den,n*((TiltD-n*h)/b));
     double integer=1./den,multi=base/(1-(H-B)*(H-B));
+    if(12*t>=5*TiltD)multi=base*(32*t>=15*TiltD?1.5:20*t>=9*TiltD?1.4:16*t>=7*TiltD?4./3:7./6);
     int K=(TiltD-2*h)/b-1;
     if(K<=0)return std::min(integer,multi)-0x1p-40;
     const double phis[]={1.025,1.05,1.075,1.10,1.15,1.20,1.25,1.30,1.35};
@@ -28,7 +30,7 @@ double tabulated_pair(int h,int b){
     return std::min({integer,multi,std::max(coord,load)})-0x1p-40;
 }
 double tilted_pair(I a,I h,I R,double base){
-    if(3*h+a<=R)return base;
+    if(3*h+a<=R&&12*(h+a)<5*R)return base;
     if(16*h>=7*R)return 1./((R-h)/a);
     int i=int(h*TiltD/R),j=int(a*TiltD/R);
     static std::vector<double> cache((TiltD/2+1)*(TiltD/4+1),-1.);
@@ -38,16 +40,30 @@ double tilted_pair(I a,I h,I R,double base){
     return std::max(base,v);
 }
 
+double integer_pair_price(I a,I h,I R){
+    I B=0;
+    if(h*80>=R){
+        for(I j=1;j*h+a<=R;++j)B=std::max(B,j*((R-j*h)/a));
+    }else{
+        I j=R/(2*h),left=j*(R-j*h),right=(j+1)*(R-(j+1)*h);
+        B=std::max(left,right)/a;
+    }
+    assert(B>0);
+    return 1./B;
+}
+
 struct LowSketch {
     struct Known {std::array<I,4> a{};int n=0;I sum=0;double hi=1.;};
     struct Term {double w;int r;};
     I D;
     int degree;
     bool tilt;
+    bool integer;
+    bool shift;
     std::vector<Known> ks;
     std::vector<Term> direct[2],packed[2];
 
-    LowSketch(I den,const std::vector<F>& lo,const std::vector<F>& mass,const std::vector<I>& upper,int K=3,bool improve=false):D(den),degree(K),tilt(improve){
+    LowSketch(I den,const std::vector<F>& lo,const std::vector<F>& mass,const std::vector<I>& upper,int K=3,bool improve=false,bool full=false,bool heavy=false):D(den),degree(K),tilt(improve),integer(full),shift(heavy){
         std::vector<I> exact;
         std::vector<I> hi;
         int at=0;
@@ -111,13 +127,13 @@ struct LowSketch {
             int d=k.n+p;if(!d)continue;
             I slack=D-k.sum-(p?h:0),R=D;
             assert(slack>=0);
-            I smallest=D+1,next=D+1;
+            I smallest=D+1,next=D+1,largest=0;
             int r=0;double v=1.;
             for(int j=0;j<d;++j){
                 I z=j<k.n?k.a[j]:h;
                 if(z>slack)R-=z;
                 else{
-                    v*=z;++r;
+                    v*=z;++r;largest=std::max(largest,z);
                     if(z<smallest){next=smallest;smallest=z;}
                     else next=std::min(next,z);
                 }
@@ -128,7 +144,14 @@ struct LowSketch {
             else{
                 double f=double(r)/R;
                 g=v;for(int j=0;j<r;++j)g*=f;
-                if(tilt&&r==2)g=tilted_pair(smallest,next,R,g);
+                if(integer&&r==2)g=std::max(g,integer_pair_price(smallest,next,R));
+                else if(tilt&&r==2)g=tilted_pair(smallest,next,R,g);
+                else if(shift&&r>=3&&3*largest>R){
+                    double z=double(2*r)/(3*(R-largest));
+                    double a=(v/largest)*(double(r)/3);
+                    for(int j=1;j<r;++j)a*=z;
+                    g=std::max(g,a);
+                }
             }
             da*=1+g;
             double smooth=d<=degree?k.hi*y:0.;

@@ -76,3 +76,54 @@ then iterates; the artificial coarse upper process itself need not
 have this conditional distribution. A terminal profile not yet
 preceded by this prime step is charged using the old unrestricted
 initial moment for the first level.
+
+## Two consecutive prime residuals
+
+If a prime child of residual \(v\in[L,V]\) follows another prime
+with \(w\in[l,h]\), the exact density conditional on the earlier
+profile \(z\) is proportional to
+\(\mu(dv)\mu(dw)G(v,(1-w,wz))G(w,z)\). The preceding
+\(v\)-ratio is uniform at fixed \(w,z\). For the \(w\)-marginal
+bound the variation of both discounts at each fixed \(v,z\).
+Let \(s(a)=1/\lfloor1/a\rfloor\), \(s(0)=0\), and
+\(e(a)=(\lfloor1/a\rfloor+1)/[\lfloor1/a\rfloor(\lfloor1/a\rfloor+2)]\).
+For the first discount, its large singleton contributes a
+minimum-to-maximum ratio at least
+\((1+s(L(1-h)))/(1+s(V(1-l)))\). All small singleton log
+variations sum to at most \(V(h-l)+Vh\,e(Vh)\).
+The smooth log variation for degree \(k\ge2\) is at most
+\[
+ (h-l) k^k V^k\left[
+ \frac{k h^{k-1}}{k!}
+ +\frac{(k-1)h^{k-2}-k l^{k-1}}{(k-1)!}\right].
+\]
+Indeed the two classes contribute factors \(w^k\) and
+\((1-w)w^{k-1}\); both increase for \(w\le1/2\), and the
+elementary symmetric sums of \(z\) are at most the reciprocal
+factorials. Add these logarithmic bounds to the original inner
+\(w\)-bound, and multiply the resulting exponential lower by the
+separate large-singleton ratio. As well as the Taylor lower one
+may use \(2^{-\lceil3H/2\rceil}\le e^{-H}\).
+
+`--memory-split` first applies the \(v\) mixture at each fixed
+\(w\) subinterval, then the resulting \(w\) mixture. A positive
+mixture in \(v\) of histories having the same uniform \(w\) ratio
+also has this ratio. A missing second prior close to the terminal
+end requires only another fixed, unrestricted opening moment.
+
+For the full integer-pair rule, replace the small earlier marked-pair
+oscillation allowance by \(\min(3V^2/2,2V^3/(1-V))\) at prime
+residual \(V\). On a single-copy pair of cost at most \(V\le1/2\),
+the arithmetic part of `all-integer-pairs.md` bounds its exact offer
+both by \(7/4\) times smooth and by \(1/(1-V)\) times smooth.
+Sum the resulting possible increases using \(\sum_{i<j}a_i a_j\le
+V^2/2\). For `--shift-heavy`, at most one heavy is present and
+the outside total is at most \(V-1/3\). At each degree \(r\ge3\)
+the coefficient increase per outside monomial is at most
+\[
+ r^r\left[\frac{(2/3)^{r-1}}{3(1-V)^{r-1}}-V\right]
+\]
+when \(V>1/3\) (the bracket is increasing on this interval), zero
+otherwise. Multiply by \((V-1/3)^{r-1}/(r-1)!\) and sum. Use these
+allowances for *each* varying prime discount, including the outer
+discount when the grandchild \(w\) varies.

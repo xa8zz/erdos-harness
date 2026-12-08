@@ -18,11 +18,13 @@ PHI=[Q(x,40) for x in (41,42,43,44,46,48,50,52,54)]
 @cache
 def marked(h,b):
     p=4*h*b;t=h+b
-    if 2*t>1 or 2*h+t<=1:return p
-    integer=1/Q(max(k*((1-k*h)//b) for k in range(1,4) if k*h+b<=1))
+    if 2*t>1 or (2*h+t<=1 and t<Q(5,12)):return p
+    integer=1/Q(max(k*((1-k*h)//b) for k in range(1,5) if k*h+b<=1))
     if h>=Q(7,16):return integer
     K=(1-2*h)//b-1
     multi=p/(1-(h-b)**2)
+    if t>=Q(5,12):
+        multi=p*max(rho for l,rho in ((Q(5,12),Q(7,6)),(Q(7,16),Q(4,3)),(Q(9,20),Q(7,5)),(Q(15,32),Q(3,2))) if l<=t)
     if K<1:return min(integer,multi)
     coord=max([p]+[4*h*(b/f+(1-f+h*(f-1/f**2))/(K*f**2)) for f in PHI])
     load=integer
@@ -69,7 +71,7 @@ def check():
 def native():
     c=2048;r=Random(916)
     samples=[(r.randrange(535,1010),r.randrange(1,275)) for _ in range(2300)]
-    samples=[(h,b) for h,b in samples if 2*(h+b)<=c and 3*h+b>c]
+    samples=[(h,b) for h,b in samples if 2*(h+b)<=c and (3*h+b>c or 12*(h+b)>=5*c)]
     inp="\n".join(f"{c} {h} {h} 1 1 {b} 1 {b} {b}" for h,b in samples)
     with TemporaryDirectory() as td:
         exe=Path(td)/"probe"
@@ -85,4 +87,20 @@ def native():
     print("native pair table lower enclosure",len(samples),"improved",hit)
 
 
-if __name__=="__main__":check();native()
+def balanced():
+    for t,n,claim in [(Q(5,12),32,Q(7,6)),(Q(7,16),64,Q(4,3)),
+                      (Q(9,20),32,Q(7,5)),(Q(15,32),32,Q(3,2))]:
+        bounds=[]
+        for i in range(n):
+            lo=2*t+(1-2*t)*i/n;hi=2*t+(1-2*t)*(i+1)/n
+            P=(hi-t)**2+t*t
+            vs=[Q(1)]
+            for j in range(101,351,3):
+                f=Q(j,100);theta=f-(f-1)/lo
+                if theta>0 and theta**2*f>1:vs.append(1/f+(1-1/(theta**2*f))/P)
+            bounds.append(max(vs))
+        assert min(bounds)>=claim
+        print("two-class exact lower",t,min(bounds),">=",claim)
+
+
+if __name__=="__main__":check();native();balanced()
