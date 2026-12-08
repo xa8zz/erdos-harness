@@ -114,8 +114,28 @@ $$
 The exponent $17/20$ leaves room below this calculation. This is a
 true minimax claim, not an asymptotic estimate for a chosen opponent.
 
+## Is $\beta=0.2$ within reach by retuning this certificate?
+
+No. Even with no spacing loss, no prephase damage and free carrier
+capacity, the current certificate retains at most $1/2$ per obligatory
+coordinate. If the $j$ small disjoint parts have harmonic masses
+$H_1,\ldots,H_j$, then $\sum H_i\le H+O(1)$ by Mertens. The possible
+gain above $n/\log n$ certified in this architecture is therefore at most
+$$
+ \prod_{i=1}^j(H_i/2)
+ \le \left(\frac{H+O(1)}{2j}\right)^j
+ \le \exp\big((1/(2e)+o(1))H\big).
+$$
+The dyadic PNT upper estimate for $q$ is uniform since $q>n^{2/3}$.
+This is a ceiling of $1/(2e)\approx0.18394$ on the **gain exponent of
+this particular obligatory-part half-draft calculation**, not an upper
+bound on the game or even on the full performance of this strategy.
+A finite real-parameter search within the discounted, bin-gap variant
+found values around $0.1557$ before asymptotic margins; this numerical
+search is not an optimality theorem. The proof above claims $0.15$.
+
 ## Verification
 
 `python3 check_gap_optimization.py` verifies the discounted finite proof
-coefficient with rational arithmetic, the room in all constants, and the
+coefficient and strict exponent and gap margins with rational arithmetic, and the
 adjacent-failure recurrence by exhaustive small discrete products.
