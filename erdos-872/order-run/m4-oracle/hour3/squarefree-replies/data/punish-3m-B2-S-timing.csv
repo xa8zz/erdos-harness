@@ -1,0 +1,2 @@
+N,B,starter,common_plies,coupon_score,reply_score,coupon_S_removed,reply_S_removed,first_post_P_phi_difference,first_ply_with_negative_phi,coupon_bank_at_tail,reply_bank_at_tail,coupon_tail_vertices,reply_tail_vertices,explicit_bank_gain,isolated_credit_gain
+3000000,2,S,8,237901,237859,10504,9335,1169,5268,92132,92131,291538,291456,1,41

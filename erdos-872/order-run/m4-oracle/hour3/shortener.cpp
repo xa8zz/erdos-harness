@@ -162,4 +162,5 @@ int main(int argc,char** argv){
             std::cout<<n<<','<<B<<','<<policy<<','<<g.x.size()<<','<<g.bank<<','<<out[0]<<','<<out[1]<<','<<g.visited<<std::endl;
         }catch(Exhausted&){}
     }
+    return 0;
 }
