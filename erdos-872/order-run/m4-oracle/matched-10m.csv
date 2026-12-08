@@ -1,0 +1,5 @@
+n,P,S,starter,prefix,length,first_P,first_S,interior_P,protected_composite_slots,seconds
+10000000,p-u0-u-3-1-0.25~ord,w-a-1-2-0-0~p1.5,P,none,1628724,6126120,19,534,714502,59.3643
+10000000,p-u0-u-3-1-0.25~ord,w-a-1-2-0-0~p1.5,S,none,1332606,6891885,2,21288,261155,30.5737
+10000000,p-u0-u-3-1-0.25~ord,topkill,P,none,1907617,6126120,16,59900,696039,28.2157
+10000000,p-u0-u-3-1-0.25~ord,topkill,S,none,1529261,6891885,2,78333,228271,23.1133
