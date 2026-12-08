@@ -22,7 +22,7 @@ deleting the smooth offers at any rank.
 
 **Theorem.** These offers obey the simultaneous unit donor budget.
 To see this use the following equivalent formulation of the
-[all-rank homogeneous theorem](../m4-oracle/hour6/real-budget/harmonic-budget.md):
+[all-rank homogeneous theorem](https://github.com/xa8zz/erdos-harness/blob/5f73d51/erdos-872/order-run/m4-oracle/hour6/real-budget/harmonic-budget.md):
 given a common real vector space and vectors \(z_i\), a family of
 supports \(U\), each centered (\(\sum_{i\in U}z_i=0\)) and of vector
 rank \(|U|-1\), has
@@ -133,4 +133,16 @@ rank at most 8, seeds 7691 and 18131) put this rule at
 for all-rank smooth after locks alone. These are *not* rigorous signs.
 The `1440/72` directed mesh gives 2.0325961369 at \(3/5\), too large
 to certify contraction there. The previous certified exponent
-remains \(119/200\).
+remains \(119/200\). Reproduce from this directory:
+
+```sh
+python3 quotient_checks.py
+g++ -O3 -march=native -std=c++20 decoder_particles.cpp -o /tmp/quotient-particles
+for mode in 15 16; do for seed in 7691 18131; do /tmp/quotient-particles .600 130000 16 "$seed" .0012 8 "$mode" 0 | tail -1; done; done
+python3 locked_transfer.py 3/5 --grid 1440 --bins 72 --types 6 --cap-grid 24000 --memory 3 --third 360 --dimer-bins 12 --fourth 120 --pair-locked-smooth
+```
+
+The exact checks cover 127,401 finite donor layers (one nongeneric
+overweight subfamily, no liftable one), two distinct refinements of
+one pair-locked signature with total load \(39073/51200\), and 280
+directed native products.
