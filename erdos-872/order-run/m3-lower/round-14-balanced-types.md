@@ -10,6 +10,14 @@ There is an exact obstruction to this for disjoint product
 types. It is not an obstruction for the overlapping Hamming
 signatures in `d479025`.
 
+For provenance, the unit-load portion below is also a special
+case of M4's earlier exact-atom-cover theorem
+(`hour4/joint-load/README.md` on the M4 branch), which
+explicitly includes sunflowers. The elementary dedicated-
+budget floor proof here avoids constructing that cover;
+the count-game and prepared-board conclusions state its
+consequence for the new adaptive-stock comparison.
+
 Let each type \(i\) be a product of coordinates of positive
 costs \(a_{ij}\), with \(\sum_j a_{ij}=t>0\) for every
 type. Different types have disjoint pools of labels. One

@@ -127,6 +127,18 @@ reservoir. Distinct signatures are essential; one
 physical slot scored twice is not two independent
 ticket populations.
 
+In the generic geometric regime M4's earlier
+`hour5/joint-load/triads.md` proves the *stronger* pure
+unit-load inequality for any three internally cancellative
+equal-mass support signatures. Applying that result on
+every proper face of a **four**-type generic menu now
+gives the static-fluid equality for four types as well,
+even if the full four-type donor itself overloads. Thus
+a genuine adaptive gap beyond the supportwise static
+envelope there needs at least five types. This is distinct
+from the more elementary pair argument which permits
+degenerate equalities on a three-type count model.
+
 ## All generic equal-mass **rank-two** cohorts have the pure price
 
 For rank two the signatures are the edges of a graph
