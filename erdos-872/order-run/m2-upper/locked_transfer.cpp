@@ -11,6 +11,7 @@ constexpr I Q=1000000000000LL;
 I up(W a,W b){assert(a>=0 && b>0);return I((a+b-1)/b);}
 I mul(I a,I b){return up(W(a)*b,Q);}
 struct F{I x;bool head,known;};
+bool pair_locked_smooth=false;
 
 I offer(I* x,int n,I D) {
     I total=0;
@@ -20,10 +21,15 @@ I offer(I* x,int n,I D) {
         if(x[j]>D-total)R-=x[j];
         else x[k++]=x[j];
     }
-    if(k>3)return 0;
     if(!k)return Q;
     if(k==1)return Q/(R/x[0]);
     std::sort(x,x+k,std::greater<I>());
+    if(pair_locked_smooth){
+        if(x[k-1]+x[k-2]>D-total)return Q/(1+(D-total)/x[k-1]);
+        I g=Q;for(int j=0;j<k;++j)g=I(W(g)*k*x[j]/R);
+        return g;
+    }
+    if(k>3)return 0;
     int i=0;
     while(i+1<k && x[i]*(k-i)>R)R-=x[i++];
     W a=Q,b=1;
@@ -65,6 +71,9 @@ I surv(const std::vector<F>& f,int heads,I D) {
 }
 
 int main(int argc,char**argv){
+    if(argc>1&&std::string(argv[1])=="--pair-locked-smooth"){
+        pair_locked_smooth=true;--argc;++argv;
+    }
     if(argc==2&&std::string(argv[1])=="--probe"){
         I d;int n,h;
         while(std::cin>>d>>n>>h){

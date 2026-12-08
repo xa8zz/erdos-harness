@@ -33,7 +33,7 @@ def cap_enclosure(c,n,moment,prime):
     return lo,hi
 
 
-def verify(c,m,b,t,mesh,cm,exe,memory=0,hg=0,db=0,fg=0):
+def verify(c,m,b,t,mesh,cm,exe,memory=0,hg=0,db=0,fg=0,pair_locked_smooth=False):
     assert m%(2*b)==0 and m%(2*t)==0 and cm%(2*t)==0
     assert not memory or b%memory==0
     assert not hg or (m%hg==0 and hg%(2*t)==0)
@@ -49,7 +49,8 @@ def verify(c,m,b,t,mesh,cm,exe,memory=0,hg=0,db=0,fg=0):
     lowmass=[max(0,(Q*(v-u-F(1,Q))/e).__floor__()) for u,v in zip(ts,ts[1:])]
     pt=[0]+[(Q/ceil_power(F(j,m),c.numerator,c.denominator,Q)).__floor__() for j in range(1,m+1)]
     data=[m,b,t,cm,ceil_fraction(Q*h4()),memory,hg,db,fg,*cms,*masses,*lowmass,*(x*Q//CQ for x in lc),*pt]
-    out=run([exe],input=" ".join(map(str,data)),text=True,capture_output=True,check=True)
+    out=run([exe,*(["--pair-locked-smooth"] if pair_locked_smooth else [])],
+            input=" ".join(map(str,data)),text=True,capture_output=True,check=True)
     M=[list(map(int,row.split())) for row in out.stdout.splitlines()]
     f=[Q]*len(M)
     for _ in range(28):
@@ -74,11 +75,12 @@ if __name__=="__main__":
     ap.add_argument("--third",type=int,default=0)
     ap.add_argument("--dimer-bins",type=int,default=0)
     ap.add_argument("--fourth",type=int,default=0)
+    ap.add_argument("--pair-locked-smooth",action="store_true")
     ap.add_argument("--exe")
     ap.add_argument("--require",action="store_true")
     a=ap.parse_args()
     with TemporaryDirectory() as td:
         exe=a.exe or str(Path(td)/"locked")
         if not a.exe:run(["g++","-O3","-std=c++20",str(HERE/"locked_transfer.cpp"),"-o",exe],check=True)
-        res=verify(a.c,a.grid,a.bins,a.types,a.moment_grid,a.cap_grid,exe,a.memory,a.third,a.dimer_bins,a.fourth)
+        res=verify(a.c,a.grid,a.bins,a.types,a.moment_grid,a.cap_grid,exe,a.memory,a.third,a.dimer_bins,a.fourth,a.pair_locked_smooth)
     if a.require:assert res<2

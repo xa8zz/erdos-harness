@@ -101,7 +101,16 @@ struct Eval {
             int k=n+1,hh=heads+(j<core);
             if(hh==m)continue;
             double s=sum+x[j],z=product*x[j],g=0;
-            if(mode>=12) {
+            if(mode==15||mode==16) {
+                double R=1;int i=0;
+                while(i<k && a[i]>1-s){R-=a[i++];}
+                int d=k-i;
+                if(!d)g=1;
+                else if(d==1)g=1/floor(R/a[i]+1e-12);
+                else if(mode==16 && a[k-1]+a[k-2]>1-s)
+                    g=1/(1+floor((1-s)/a[k-1]+1e-12));
+                else {g=1;for(int t=i;t<k;++t)g*=d*a[t]/R;}
+            } else if(mode>=12) {
                 double tail=0;bool good=true;
                 for(int l=k-1;l>=0;--l) {if(a[l]<=tail)good=false;tail+=a[l];}
                 if(k==1)g=clone_g(a,1,0);
@@ -118,7 +127,7 @@ int main(int argc,char**v){
     if(argc!=9){cerr<<"usage: c samples depth seed cutoff rank mode prime_only\n";return 2;}
     double c=atof(v[1]),epsilon=atof(v[5]);
     int N=atoi(v[2]),depth=atoi(v[3]),rank=atoi(v[6]),mode=atoi(v[7]);
-    if(rank<1||rank>15||(mode!=0&&mode!=1&&mode!=12&&mode!=14))return 2;
+    if(rank<1||rank>15||(mode!=0&&mode!=1&&mode!=12&&mode!=14&&mode!=15&&mode!=16))return 2;
     bool prime_only=atoi(v[8]);
     rng.seed(strtoull(v[4],nullptr,10));
     vector<Node> bank(N);vector<double> cw(N);for(int i=0;i<N;++i)cw[i]=(i+1.)/N;
