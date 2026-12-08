@@ -31,7 +31,7 @@ def replay(c,mode):
         check_call(["g++","-std=c++20","-O3","-Wall","-Wextra","-Werror","-fopenmp",*args,here/"upper_blocks.cpp","-o",upper])
         runenv={**environ,"M1_WITNESS_STEPS":"10"} if large else environ
         result=check_output([upper,inp],text=True,env=runenv);print("c =",c,result,end="");q=F(result.split()[-1])
-        if F(c)<=F(".60048"):assert q<2
+        if F(c)<=F(".60048") or mode=="banked":assert q<2
         return q
 
 
