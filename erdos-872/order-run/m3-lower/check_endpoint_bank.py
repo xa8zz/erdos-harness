@@ -67,7 +67,23 @@ def capped_requests():
     return cases
 
 
+def signed_cuts():
+    cases = 0
+    for w, d in product(range(1, 8), range(15)):
+        for chi, beta, scale in product(
+            (F(9, 10), F(19, 20)), (F(1, 2), F(2, 3), F(8, 9)), (F(1, 4), F(1, 2), F(1))
+        ):
+            before = beta * w - d
+            assert w - d - before == (1 - beta) * w
+            assert -before >= -beta * w
+            assert w - d - (1 - chi) * w == chi * w - d
+            assert max(F(), chi * w - d) >= scale * (chi * w - d)
+            cases += 1
+    return cases
+
+
 if __name__ == "__main__":
     print("synchronized lattice lifts", lattice_lifts())
     print("whole-bin mixed endpoint and signed debits", mixed_rows())
     print("bounded backward premium identities", capped_requests())
+    print("positive/senior, ambient, and whole-child scalar cuts", signed_cuts())
