@@ -5,9 +5,7 @@ from sys import argv
 from dimer_sign_inputs import Q, MS, PS, floor, ceil
 
 
-def inputs(proposal, pg, dg, ag, path, c):
-    e = 1 - F(c)
-    assert 0 < e < 1
+def powerer(e):
     @lru_cache(None)
     def pw(x):
         p, d = e.numerator, e.denominator
@@ -23,6 +21,13 @@ def inputs(proposal, pg, dg, ag, path, c):
                 assert v**d <= n < (v+1)**d
                 return v
             v = w
+    return pw
+
+
+def inputs(proposal, pg, dg, ag, path, c):
+    e = 1 - F(c)
+    assert 0 < e < 1
+    pw = powerer(e)
     _, _, cp, cd, ca = map(int, open(proposal).readline().split()[:5])
     assert pg%cp == dg%cd == ag%ca == 0 and dg%4 == 0
     data = []
