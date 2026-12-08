@@ -17,6 +17,8 @@ bool fast_low=false;
 bool inherited_high=false;
 I dimer_types=0;
 int low_degree=3;
+I prime_split=1;
+bool tilted_pairs=false;
 #include "quotient_low.hpp"
 
 I offer(I* x,int n,I D) {
@@ -95,6 +97,13 @@ int main(int argc,char**argv){
     if(argc>2&&std::string(argv[1])=="--low-degree"){
         low_degree=std::stoi(argv[2]);assert(low_degree>=3&&low_degree<=8);argc-=2;argv+=2;
     }
+    if(argc>2&&std::string(argv[1])=="--prime-split"){
+        prime_split=std::stoi(argv[2]);assert(prime_split>=2&&prime_split<=8&&fast_low&&inherited_high);
+        argc-=2;argv+=2;
+    }
+    if(argc>1&&std::string(argv[1])=="--tilted-pairs"){
+        tilted_pairs=true;--argc;++argv;
+    }
     if(argc==2&&std::string(argv[1])=="--low-probe"){
         I D,h,hi;int n,m;
         while(std::cin>>D>>h>>hi>>n>>m){
@@ -104,7 +113,7 @@ int main(int argc,char**argv){
                 if(f.known)kh.push_back(u);
             }
             for(auto& f:pk)std::cin>>f.x;
-            LowSketch k(D,fs,pk,kh,low_degree);
+            LowSketch k(D,fs,pk,kh,low_degree,tilted_pairs);
             std::cout<<LowSketch::directed(k.price(h,hi))<<"\n";
         }
         return 0;
@@ -119,7 +128,7 @@ int main(int argc,char**argv){
     }
     I m,b,c,cm,h4,mm,hg,db,fg;std::cin>>m>>b>>c>>cm>>h4>>mm>>hg>>db>>fg;
     I dc=dimer_types?dimer_types:c;
-    I dx=c+dc*db,grid=std::lcm<I>(4*b*std::max<I>(mm,1),std::lcm<I>(6*std::max<I>(db,1),std::lcm<I>(2*dc,std::lcm<I>(2*c,8)))),D=m*grid,n=b*(mm+1)+dx;
+    I dx=c+dc*db,grid=std::lcm<I>(4*b*prime_split*std::max<I>(mm,1),std::lcm<I>(6*std::max<I>(db,1),std::lcm<I>(2*dc,std::lcm<I>(2*c,8)))),D=m*grid,n=b*(mm+1)+dx;
     assert(D<=150000000||(fast_low&&inherited_high&&D<=1000000000));
     std::vector<I> cmass(c),mass(m/2),masslo(m/2),cap(cm+1),pt(m+1);
     for(auto& x:cmass)std::cin>>x;
@@ -135,6 +144,11 @@ int main(int argc,char**argv){
     }
     std::vector<I> fixed_high(c);
     if(inherited_high)for(auto& v:fixed_high)std::cin>>v;
+    std::vector<I> split_mass;
+    if(prime_split>1){
+        split_mass.resize(prime_split*b);
+        for(auto& v:split_mass)std::cin>>v;
+    }
     auto dimer_weight=[&](I i,I a){
         I bb=m-i-a-2;
         auto width=[&](I v){
@@ -169,9 +183,9 @@ int main(int argc,char**argv){
         }
     }
     for(I j=0;j<c;++j){assert(cmass[j]>=0);for(auto& v:mat[j])v=inherited_high?fixed_high[j]:mul(cmass[j],h4);}
-    auto child=[&](std::vector<F>& f,I u,I col) {
+    auto child=[&](std::vector<F>& f,I u,I col,I split=1,I sub=0) {
         if(col>=dx) {
-            I j=(col-dx)/(mm+1),g=(col-dx)%(mm+1),den=2*b;
+            I j=((col-dx)/(mm+1))*split+sub,g=(col-dx)%(mm+1),den=2*b*split;
             f.push_back({u*(den-j-1)*grid/den,false,true});
             I r=u*j*grid/den;
             if(!mm)f.push_back({r,false,false});
@@ -195,10 +209,10 @@ int main(int argc,char**argv){
             while(rem>0){I v=std::min(rem,z);f.push_back({v,false,false});rem-=v;}
         }
     };
-    auto packed_child=[&](std::vector<F>& fs,std::vector<I>& hi,I u,I col) {
+    auto packed_child=[&](std::vector<F>& fs,std::vector<I>& hi,I u,I col,I split=1,I sub=0) {
         I U=u*grid,V=u+1;
         if(col>=dx) {
-            I j=(col-dx)/(mm+1),g=(col-dx)%(mm+1),den=2*b;
+            I j=((col-dx)/(mm+1))*split+sub,g=(col-dx)%(mm+1),den=2*b*split;
             fs.push_back({U*(den-j)/den,false,false});
             hi.push_back(V*(den-j)*grid/den);
             I r=U*j/den;
@@ -329,9 +343,34 @@ int main(int argc,char**argv){
             I cat=mm&&j>=dx?1+((j-dx)/(mm+1))*mm/b:0;
             I row=dx+(i*2*b/m)*(mm+1)+cat;
             if(!fast_low){mat[row][j]+=mul(pm,price({}, {}, i, j, 1));continue;}
+            if(prime_split>1&&j>=dx){
+                std::vector<LowSketch> ks;double q0[8],pp[8];I p[8],rem=Q;
+                for(int l=0;l<prime_split;++l){
+                    std::vector<F> lo,pk;std::vector<I> hi;
+                    child(lo,i,j,prime_split,l);packed_child(pk,hi,i,j,prime_split,l);
+                    ks.emplace_back(D,lo,pk,hi,low_degree,tilted_pairs);
+                    q0[l]=ks.back().price(-1,0);
+                    p[l]=split_mass[((j-dx)/(mm+1))*prime_split+l];rem-=p[l];
+                }
+                assert(rem>=0);
+                auto mixture=[&](const double* ps){
+                    double v=rem*(*std::max_element(ps,ps+prime_split));
+                    for(int l=0;l<prime_split;++l)v+=p[l]*ps[l];
+                    return LowSketch::directed(v/Q);
+                };
+                mat[row][j]+=mul(pm,mixture(q0));
+                for(auto [a,bb,rr,am]:low_cells){
+                    for(int l=0;l<prime_split;++l)
+                        pp[l]=q0[l]*ks[l].price(a*grid,(a+1)*grid)*ks[l].price(bb*grid,(bb+2)*grid);
+                    I h=mixture(pp);
+                    if(db)mat[rr][j]+=mul(am,h);
+                    else if(h>h4)mat[rr][j]+=mul(am,h-h4);
+                }
+                continue;
+            }
             std::vector<F> lo,pk;std::vector<I> hi;
             child(lo,i,j);packed_child(pk,hi,i,j);
-            LowSketch sk(D,lo,pk,hi,low_degree);
+            LowSketch sk(D,lo,pk,hi,low_degree,tilted_pairs);
             double q=sk.price(-1,0);
             mat[row][j]+=mul(pm,LowSketch::directed(q));
             for(auto [a,bb,rr,am]:low_cells){

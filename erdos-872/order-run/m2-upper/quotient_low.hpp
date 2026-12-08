@@ -1,15 +1,53 @@
 #include <array>
 #include <cmath>
 
+constexpr int TiltD=2048;
+double tabulated_pair(int h,int b){
+    if(b<=0||3*h+b<=TiltD)return 0.;
+    double H=double(h)/TiltD,B=double(b)/TiltD,base=4*H*B;
+    int den=0;
+    for(int n=1;n<=3&&n*h+b<=TiltD;++n)den=std::max(den,n*((TiltD-n*h)/b));
+    double integer=1./den,multi=base/(1-(H-B)*(H-B));
+    int K=(TiltD-2*h)/b-1;
+    if(K<=0)return std::min(integer,multi)-0x1p-40;
+    const double phis[]={1.025,1.05,1.075,1.10,1.15,1.20,1.25,1.30,1.35};
+    double coord=base,load=integer;
+    for(double p:phis){
+        double c=1.-p+H*(p-1./(p*p));
+        if(c>0)coord=std::max(coord,4*H*(B/p+c/(K*p*p)));
+    }
+    for(int k=1;k<=K;){
+        int hi=k<16?k:std::min(K,k+(k/8)-1);
+        double v=base;
+        for(double p:phis){
+            double t=p-(p-1)/(H+k*B),z=t*p*p;
+            if(z>1)v=std::max(v,(1-1/z)/hi+base*t/(p*p));
+        }
+        load=std::min(load,v);k=hi+1;
+    }
+    return std::min({integer,multi,std::max(coord,load)})-0x1p-40;
+}
+double tilted_pair(I a,I h,I R,double base){
+    if(3*h+a<=R)return base;
+    if(16*h>=7*R)return 1./((R-h)/a);
+    int i=int(h*TiltD/R),j=int(a*TiltD/R);
+    static std::vector<double> cache((TiltD/2+1)*(TiltD/4+1),-1.);
+    assert(i<=TiltD/2&&j<=TiltD/4);
+    auto& v=cache[i*(TiltD/4+1)+j];
+    if(v<0)v=std::max(0.,tabulated_pair(i,j));
+    return std::max(base,v);
+}
+
 struct LowSketch {
     struct Known {std::array<I,4> a{};int n=0;I sum=0;double hi=1.;};
     struct Term {double w;int r;};
     I D;
     int degree;
+    bool tilt;
     std::vector<Known> ks;
     std::vector<Term> direct[2],packed[2];
 
-    LowSketch(I den,const std::vector<F>& lo,const std::vector<F>& mass,const std::vector<I>& upper,int K=3):D(den),degree(K){
+    LowSketch(I den,const std::vector<F>& lo,const std::vector<F>& mass,const std::vector<I>& upper,int K=3,bool improve=false):D(den),degree(K),tilt(improve){
         std::vector<I> exact;
         std::vector<I> hi;
         int at=0;
@@ -90,6 +128,7 @@ struct LowSketch {
             else{
                 double f=double(r)/R;
                 g=v;for(int j=0;j<r;++j)g*=f;
+                if(tilt&&r==2)g=tilted_pair(smallest,next,R,g);
             }
             da*=1+g;
             double smooth=d<=degree?k.hi*y:0.;
