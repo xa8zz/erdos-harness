@@ -20,15 +20,18 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
         assert F(direct["c"])==F(c) and maximum==2
         types=direct.get("types") or []
     @lru_cache(None)
-    def inflate(v):
+    def inflate(v,h=21*S):
         a,d=theta.numerator,theta.denominator
-        if not a or not v:return v
-        target=v**(d-a)*(21*S)**a;l=v-1;r=21*S
+        if not a:return v
+        if not v or h<=v:return min(v,h)
+        target=v**(d-a)*h**a;l=v-1;r=h
         while l+1<r:
             m=(l+r)//2
             if m**d<target:l=m
             else:r=m
         return r
+    moments=direct.get("moment34",[21*S]*6) if local else [21*S]*6
+    assert len(moments)==6 and all(isinstance(v,int) and v>=0 for v in moments)
     tail=[inflate(v) for v in new]
     if local and "tail" in direct:
         ranks=("exact5","exact6","exact7","at_least8")
@@ -92,7 +95,7 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
                 if fi:v=min(v,max(f["upper"][i][j] for j in fi))
                 r34=0 if maximum==4 else v-old[i]
                 assert r34>=0
-                v=min(inflate(r34+new[i]),inflate(r34)+tail[i])
+                v=min(inflate(r34+new[i]),inflate(r34,moments[i])+tail[i])
                 if local and not types:v=min(v,tail[i]+ds[i])
                 vals.append(v)
             print(*vals,*(ds+tail if types else []),file=out)

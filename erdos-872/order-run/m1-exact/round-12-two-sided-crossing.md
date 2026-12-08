@@ -67,6 +67,14 @@ recorded cost matrix's SHA-256 is
 `92f60941e62ee55a90e98685ae94c78b86d53d8886d5dc86919f37d06ea588ea`.
 Neither this local sign replay nor the earlier H9 audit of the
 coarser old law is an independent blind audit of the new machinery.
+M4 subsequently reproduced the **standard two signs** independently
+at `399772f`, including the full 31,565-state upper transfer, full
+native lower matrix construction and a separate stationary
+minorization certificate. Its report does not count the concurrently
+launched high-shape table regeneration as completed at that commit.
+The standard right endpoint bounds both real game limsups by the
+separately audited `977652c` transfer. The certified actual lower
+endpoint remains `48007/80000`, not `.601`.
 
 On the same law the higher grid certifies `97339641076/10^14` log
 surplus at `.602`, with the same slope. Consequently the crossing is

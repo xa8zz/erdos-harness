@@ -11,6 +11,7 @@ def lift(source,uniform,target,tailfiles,out):
     n=int(rows[0]);assert n==len(x["types"]) and len(rows)==n+2
     assert [list(map(int,s.split())) for s in rows[1:n+1]]==x["types"]
     upper=list(map(int,rows[-1].split()));assert len(upper)==n
+    x["moment34"]=[sum(v for t,v in zip(x["types"],upper) if t[0]==g) for g in range(6)]
     theta=(F(target)-F(x["c"]))/(F(".9")-F(x["c"]));assert 0<=theta<1
     def cap(v,h):
         if not v or h<=v:return min(v,h)

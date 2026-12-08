@@ -71,7 +71,7 @@ int main(int argc,char**argv){
         if(in>>first){
             mellin.resize(nf);mellin[0]=first;
             for(int j=1;j<nf;j++)in>>mellin[j];
-            assert(in);
+            assert(in&&std::all_of(mellin.begin(),mellin.end(),[](U x){return x>0&&x<=S;}));
         }
         for(int j=0;j<6;j++){
             H h;h.r=1;h.a[0]=U(j)*Q/12;h.u=U(11-j)*Q/12;h.g=lg+typed+j;h.t=lt+j;
@@ -188,18 +188,29 @@ int main(int argc,char**argv){
         }
         double norm=vv[0];for(auto&x:vv)x/=norm;v.swap(vv);
     }
-    std::vector<U>h(v.size());for(std::size_t j=0;j<v.size();j++){h[j]=std::llround(v[j]*1e8);assert(h[j]);}
+    std::vector<U>h(v.size());for(std::size_t j=0;j<v.size();j++){
+        double z=v[j]*1e8;assert(z>=1&&z<9e18);h[j]=std::llround(z);}
+    W massbound=0,highbound=0;
+    for(int j=0;j<lf;j++)massbound+=up(W(S)*f[j].m,W(MS)*(S/SA));
+    for(int j=0;j<hx.profiles;j++){
+        W z=0;for(int k=0;k<6;k++)z+=hx.total[6*j+k];
+        highbound=std::max(highbound,z);
+    }
+    massbound+=up(W(SA)*highbound,S);
+    W top=*std::max_element(h.begin(),h.end()),max128=~W(0);
+    assert(massbound+1<max128/(W(SB)*sp)/top);
+    assert((massbound+1)*1000000000ULL+SA<max128/top);
     int nmore=0;in>>nmore;assert(nmore>=0&&nmore<100);
     std::vector<std::vector<U>>additional(nmore,std::vector<U>(nf));
-    for(auto&line:additional){for(auto&x:line)in>>x;assert(in);}
+    for(auto&line:additional){for(auto&x:line){in>>x;assert(x>0&&x<=S);}assert(in);}
     for(int trial=-1;trial<nmore;trial++){
-    auto hh=hx.apply<W>(h,lf,nt);
-    if(trial>=0){
+    auto hh=[&](){
+        if(trial<0)return hx.apply<W>(h,lf,nt);
         HighAction sc=hx;auto&fac=additional[trial];
         for(std::size_t j=0;j<sc.total.size();j++)sc.total[j]=up(W(sc.total[j])*fac[lf+typed+j%6],S);
         for(std::size_t j=0;j<sc.atom.size();j++)sc.atom[j]=up(W(sc.atom[j])*fac[lf+j%sc.nh],S);
-        hh=sc.apply<W>(h,lf,nt);
-    }
+        return sc.apply<W>(h,lf,nt);
+    }();
     U bound=0;
 #ifdef _OPENMP
 #pragma omp parallel for reduction(max:bound)
