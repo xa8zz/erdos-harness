@@ -147,6 +147,9 @@ claim, and the proposed replacements, are made explicit below.
    [absolute-key injection](priced-frontier-injection.md)
    sums these across **all** future prefixes; do not
    certify a fixed reached \(\alpha\) after a direct prehit.
+   The [turn dispatch](physical-router-card.md) distinguishes
+   older auxiliary dyads, genuine affine repeats including
+   at old mixed owners, and current priced proper faces.
 7. **Earn, rather than declare, the extra price.** Deduct
    the priced deficits from the original tranches. On the
    retained cleaned donors \(Q>B(1+\log(A/a))\). The
@@ -189,7 +192,9 @@ claim, and the proposed replacements, are made explicit below.
    either-start endpoint argument are those of M3
    `3c51c19`,`58e8dd9`,`977652c`.
 
-The live hostile review is specifically of Steps 5–7: how the
-ambient voucher and the reserved repeat line sit on one actual
-existing scheduler. None of the numeric endpoint audits is a
-blind audit of this proposed strict game inequality.
+Fresh, separate hostile checks of Steps 5–7 passed the repaired
+turn dispatch and the entry-order financing; see
+[the two scope checks](fresh-physical-cash-audit.md). These
+checks do not individually establish the integrated theorem.
+None of the numeric endpoint audits is a blind audit of this
+proposed strict game inequality.
