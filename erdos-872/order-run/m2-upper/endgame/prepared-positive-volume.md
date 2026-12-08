@@ -157,6 +157,12 @@ Independently sample a base in each \(I_i\) with probability
 proportional to its reciprocal. For each of the six base pairs
 sample a pad uniformly from its stripe-compatible pads.
 Each of the four sampled triangles is an actual legal pickup.
+If the price convention requires \(p\le w\), clip to the
+smaller surrogate weights: clipped coordinates have zero
+surrogate residual and, by testing the remaining subpickup,
+their clipping preserves the needed inequalities. Alternatively
+the lower uses only the floor and triangle inequalities,
+not any price upper bound.
 On a given edge the probability of any slot is proportional,
 up to uniform \(1+o(1)\), to \(t_s-\log(pq)/X\). Its maximum
 is at most \((1+\rho)/M_s\) by the chosen tiny intervals. Thus
@@ -175,8 +181,9 @@ entire game; it tests the advertised *static upper certificates*.
 
 P can prevent S from choosing **every** pad pair on any post hoc
 large subpool, if P devotes its turns to that aim. On \(n\) candidate
-pads assign each \(k\)-subset with no pair already made unavailable
-to S a potential \(2^{-u}\), where \(u\) of its pairs were not
+pads keep a \(k\)-subset only when each of its pairs is either
+already selected by S or remains selectable by S. Give it
+potential \(2^{-u}\), where \(u\) of its pairs were not
 yet selected by S. Drop subsets containing an S-lost pad
 singleton if survival of their tags is required. A P move can
 make any still available pair unusable as a future direct blocker
@@ -187,7 +194,25 @@ most one pair and other new pair unavailabilities only help P.
 An initial S selection at most doubles the potential. Hence
 \(\binom nk 2^{1-\binom{k}{2}}<1\) ensures no all-S clique;
 for example use \(k=\lceil3\log_2 n\rceil+3\). This also covers
-retrospective choice of the subpool. It does not exclude
+retrospective choice of the subpool.
+
+Against a *positive-density* subpool P need spend only
+\(O_\eta(n)\) turns. Take \(k=\lceil\eta n\rceil\). Count
+candidate \(k\)-sets not already containing a pair that is
+unavailable to S without having been selected by S. Through
+\(C_\eta n\) rounds each remaining candidate contains at
+least \(\binom{k}{2}-C_\eta n-E_0\) available pairs, where
+\(E_0=o(n^2)\) previously selected direct S pairs are allowed.
+Double counting gives an available pair incident to at
+least \(\eta^2/2\) of all remaining candidates for large \(n\).
+P makes that pair unusable, and S never creates a candidate.
+From at most \(2^n\) candidates this clears them in
+\(O_\eta(n)\) P turns. If a proper singleton is lost,
+discard all affected candidates whose scored slots require
+it. Thus the defense is negligible compared with the *pair
+count*, although a number of turns comparable to the pad
+singleton count cannot be assumed free in terminal units.
+It does not exclude
 different higher-order blockers, nor show that such a P policy
 maximizes the full official objective. Establishing/financing
 productive blocker states against endogenous P while accounting
