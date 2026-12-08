@@ -6,3 +6,7 @@ import OrderAudit
 #print axioms OrderAudit.Nested.select
 #print axioms OrderAudit.lower_of_certificate
 #print axioms OrderAudit.upper_of_robust
+#print axioms OrderAudit.Weighted.envelope
+#print axioms OrderAudit.Weighted.L_le_of_budget
+#print axioms OrderAudit.Weighted.L_le_of_moment
+#print axioms OrderAudit.dilation
