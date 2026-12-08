@@ -30,7 +30,9 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb,upper=False):
     for i in range(pg):
         u,v=F(i**3,2*pg**3),F((i+1)**3,2*pg**3)
         M,el,eh=moments(u,v,1,0,0)
-        add(i*cp//pg,u,v,[1-v],[1-u],M/(1-(v if upper else el)))
+        m=M/(1-el)
+        if upper:m=M*((v-eh)/(1-u)+(eh-u)/(1-v))/(v-u)
+        add(i*cp//pg,u,v,[1-v],[1-u],m)
     for i in range(dg):
         u,v=F(i,3*dg),F(i+1,3*dg)
         A,B=(F(0),F(1,2)) if v<=F(1,4) else (F(1,2),F(-3,2))
@@ -41,10 +43,14 @@ def jensen(policy,path,c,pg,dg,da,tg,ta,tb,upper=False):
             coords=[(a(z,s),1-z-a(z,s)) for z in (u,v) for s in (s0,s1)]
             mean=[(a(z,sm),1-z-a(z,sm)) for z in (el,eh)]
             denom=max(x for x,y in mean)*max(y for x,y in mean)
-            if upper:denom=min(x for x,y in coords)*min(y for x,y in coords)
+            m=M/(da*denom)
+            if upper:
+                gu=sum(1/(a(u,s)*(1-u-a(u,s))) for s in (s0,s1))/2
+                gv=sum(1/(a(v,s)*(1-v-a(v,s))) for s in (s0,s1))/2
+                m=M*max((v-z)*gu+(z-u)*gv for z in (el,eh))/((v-u)*da)
             add(cp+(i*cd//dg)*ca+j*ca//da,u,v,
                 [min(x for x,y in coords),min(y for x,y in coords)],
-                [max(x for x,y in coords),max(y for x,y in coords)],M/(da*denom))
+                [max(x for x,y in coords),max(y for x,y in coords)],m)
     start=cp+cd*ca
     for i in range(tg):
         u,v=F(i,4*tg),F(i+1,4*tg)

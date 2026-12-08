@@ -12,6 +12,27 @@ def build(inp,dst,maximum,grids,chart=None):
         if r==3:return (r,*(idx(x,n) for x,n in zip(args,d[3:6])))
         return (r,*(idx(x,n) for x,n in zip(args,d[6:10])))
     fs={};gs={};ts={};out=[];fy={};tz={};pw=float(getenv("M1_UPPER_PRIME_POWER",1/3))
+    tail=int(getenv("M1_FINE_TAIL_SINGLETON","0"));assert tail in (0,1,2,3,4)
+    drow=0;Q=10**9
+    dg,da=map(int,getenv("M1_DIMER_GEOMETRY","1024,32").split(","))
+    def slack(z,num):
+        i,j=divmod(num,da);l,h=F(i,3*dg),F(i+1,3*dg);sl,sr=F(j,da),F(j+1,da)
+        assert z[1]==int(Q*l) and z[2]==(Q*h).__ceil__()
+        A,B=(F(0),F(1,2)) if h<=F(1,4) else (F(1,2),F(-3,2))
+        def axis(u,s,sign):return (1-u)/2+sign*s*(A+B*u)
+        out=[]
+        for sign,lim in [(1,2),(-1,3)]:
+            coords=[axis(u,s,sign) for u in (l,h) for s in (sl,sr)]
+            ii=3 if sign==1 else 5
+            assert z[ii]==int(Q*min(coords)) and z[ii+1]==(Q*max(coords)).__ceil__()
+            for k in range(1,lim+1):
+                bounds=[]
+                for s in (sl,sr):
+                    for u in (l,h):
+                        con=1-k*(F(1,2)+sign*s*A);lin=F(k,2)-sign*s*B*k
+                        bounds.append(con/u+lin if u else lin if con==0 else (10**7 if con>0 else 0))
+                out.append(max(0,min(10**7*Q,(max(bounds)*Q).__ceil__())))
+        return out
     def cover(d,key,r,z):
         if key not in d:d[key]=[r,z[1],z[2],z[3],z[4]]
         else:
@@ -40,18 +61,23 @@ def build(inp,dst,maximum,grids,chart=None):
             f0=(g,key(r,args,grids[0]));j=fs.setdefault(f0,len(fs))
             if chart:cover(fy,j,r,z);cover(tz,t,r,z)
             costs=z[3:-1:2]+[0]*4
-            out.append((j,g,t,r,z[1],*costs[:4],z[-1]))
+            bounds=(z[2],*(z[4:-1:2]+[0]*4)[:4]) if tail in (1,2) else ()
+            if r==2 and tail==3:
+                bounds=slack(z,drow);drow+=1
+            out.append((j,g,t,r,z[1],*costs[:4],z[-1],*bounds))
     with open(dst,"w") as f:
-        print(len(fs),len(gs),len(ts),len(out),file=f)
+        if tail==3:assert drow==dg*da
+        print(len(fs),len(gs),len(ts),len(out),tail,file=f)
         for z in out:print(*z,file=f)
         if chart:
             from hybrid_chart import emit
             assert maximum in (2,4)
             radii=[b[2] for _,b in sorted(fy.items())]+[-(-10**9//(maximum+2))]*6
-            emit(f,fy,tz,Path(chart[0]),chart[1],maximum,Path(chart[2]) if len(chart)>2 else None)
+            ntp=emit(f,fy,tz,Path(chart[0]),chart[1],maximum,Path(chart[2]) if len(chart)>2 else None)
             d=F(getenv("M1_UPPER_MELLIN_DELTA","0"));assert 0<=d<F(1,10)
             if d:
                 from dimer_sign_row import L,lower_log
+                if ntp:radii[-6:]=[10**9//4]*(ntp+6)
                 def factor(v):
                     z=d*F(lower_log(10**9,v),L)
                     return (10**12/(1+z+z*z/2)).__ceil__()

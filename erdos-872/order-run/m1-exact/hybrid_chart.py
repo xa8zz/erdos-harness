@@ -13,10 +13,12 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
     assert b["Q"]==t["denominator"]==S and b["types"]==6
     old=f["tail"];new=[min(v,w) for v,w in zip(old,t["rows"])]
     theta=(F(c)-F(3,5))/F(3,10);assert 0<=theta<1
+    types=[]
     if local:
         from upper_high_profile import indices,ycodes,zcodes
         direct=json.loads(local.read_text())
         assert F(direct["c"])==F(c) and maximum==2
+        types=direct.get("types") or []
     @lru_cache(None)
     def inflate(v):
         a,d=theta.numerator,theta.denominator
@@ -47,11 +49,15 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
             assert j==len(labels)
             p=mapper(z);labels.append(xs.setdefault(p,len(xs)))
         return list(xs),labels
-    for j in range(6):
-        fy[len(fy)]=[-1,0,0,j,j];tz[len(tz)]=[-1,0,0,j,j]
+    for j in [k[0] for k in types]+list(range(6)):fy[len(fy)]=[-1,0,0,j,j]
+    for j in range(6):tz[len(tz)]=[-1,0,0,j,j]
     ys,yi=listprofiles(fy,lambda z:(yprofile(z),ycodes(z) if local else ()))
     zs,zi=listprofiles(tz,lambda z:(zprofile(z),zcodes(z) if local else ()))
-    print(len(ys),len(zs),file=out);print(*yi,file=out);print(*zi,file=out)
+    print(-len(ys) if types else len(ys),len(zs),file=out)
+    if types:
+        print(len(types),file=out)
+        for v in types:print(*v,file=out)
+    print(*yi,file=out);print(*zi,file=out)
     bi={tuple(z):j for j,z in enumerate(b["profiles"])}
     assert f["bounds"]==[[str(F(j,48)),str(F(j+1,48)),str(z),str(w)]
                         for j in range(24) for z,w in [(0,F(1,24)),(F(1,24),F(1,6))]]
@@ -65,13 +71,15 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
                 ids=[bi["prime",j,k] for j in y[1] for k in zi]
                 if z[0]=="prime":fi=[2*j+k for j in y[2] for k in z[2]]
             assert ids
+            if local:
+                ii=indices(yd,zd,direct["rows"]);assert ii
+                ds=[max(direct["rows"][k][j] for k in ii) for j in range(len(types) or 6)]
             vals=[]
             for i,rr in enumerate(b["composite_rows"]):
                 v=max(rr[j] for j in ids)
                 if fi:v=min(v,max(f["upper"][i][j] for j in fi))
                 v=inflate(new[i] if maximum==4 else v-old[i]+new[i])
-                if local:
-                    ii=indices(yd,zd,direct["rows"]);assert ii
-                    v=min(v,inflate(new[i])+max(direct["rows"][k][i] for k in ii))
+                if local and not types:v=min(v,inflate(new[i])+ds[i])
                 vals.append(v)
-            print(*vals,file=out)
+            print(*vals,*(ds+[inflate(v) for v in new] if types else []),file=out)
+    return len(types)

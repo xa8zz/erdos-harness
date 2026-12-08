@@ -59,7 +59,10 @@ if __name__=="__main__":
         for a,u in pp.values():print(len(a),*a,*([0]*(2-len(a))),u)
     else:
         lines=Path(argv[2]).read_text().splitlines()
+        types=None
+        if len(lines)>len(pp):
+            n=int(lines[0]);types=[list(map(int,x.split())) for x in lines[1:n+1]];lines=lines[n+1:]
         assert len(lines)==len(pp)
         vals={encode(k):list(map(int,s.split())) for k,s in zip(pp,lines)}
-        assert all(len(v)==6 for v in vals.values())
-        Path(argv[3]).write_text(json.dumps(dict(c=str(F(argv[1])),rows=vals))+"\n")
+        assert all(len(v)==(len(types) if types else 6) for v in vals.values())
+        Path(argv[3]).write_text(json.dumps(dict(c=str(F(argv[1])),rows=vals,types=types))+"\n")
