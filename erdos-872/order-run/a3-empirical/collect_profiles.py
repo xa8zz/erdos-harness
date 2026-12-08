@@ -38,6 +38,8 @@ def combine(files,exact,out):
         if len(path)==L:
             assert not live
             lines.extend(path)
+    starts=[by[k] for k in sorted(by) if k[2]==1]
+    write(out/"optimal_starts.csv",starts)
     write(out/"optimal_prefixes.csv",prefixes)
     if lines:write(out/"optimal_lines.csv",lines)
     return prefixes,lines

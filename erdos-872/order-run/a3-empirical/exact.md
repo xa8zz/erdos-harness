@@ -25,3 +25,18 @@ g++ -O3 -march=native -std=c++20 -Wall -Wextra -Werror check_passes.cpp -o /tmp/
 ```
 
 The corrected Fable P-only table matches at all `n=2..80`; the historical phase1 CSV disagrees at `27,39,40,41,42,43,44,45,46,47,48`. The values and both turn orders match independent unpruned recursion through 38, and the entire opening spectrum matches unpruned recursion for both turns through 32. For an exact falsifier of “Prolonger can always open in the upper half”, `n=65` has unique optimal opening `30`, value 26; the best upper-half opening reaches only 24. Through `n=129`, `2` is an optimal Shortener opening at every `n` (often not uniquely); this is a finite observation, not a theorem for all `n`.
+
+## Optimal lines and forced burns
+
+```
+g++ -O3 -march=native -std=c++20 -DA3_WIDE profile.cpp -o /tmp/profile
+g++ -O3 -march=native -std=c++20 -DA3_WIDE restricted_open.cpp -o /tmp/restricted
+/tmp/profile 100 120 exact.csv 21 4 > prefix.csv
+/tmp/profile 120 120 exact.csv 20 200 1 prefix.csv > tail.csv
+python collect_profiles.py exact.csv . prefix.csv tail.csv
+/tmp/restricted 100 37 3
+python check_profile.py /tmp/profile /tmp/restricted
+python exact_growth.py exact.csv .
+```
+
+`profile` lists every optimal option at each reached position and then chooses the smallest for its principal line. Its positive burn is exactly the dynamic squared-multiple score; when this is exhausted, its fallback uses minimum positive degree, then larger numeric value, rather than a history-dependent bucket tie. `burnsq_regret` compares a *single* prescribed P move with the current exact value, allowing optimal play thereafter. In contrast, `restricted_open` fixes the first `k` P moves to that rule, lets S adversarially choose **any** responses, then allows optimal play on both sides. It returns an exact value of this restricted-start game, hence a genuine finite lower bound on unrestricted `L_P`. It is not the whole-game heuristic tournament. The independent verifier compares 372 optimal-option rows and 78 restricted-start values with unpruned recursion.

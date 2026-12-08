@@ -19,7 +19,7 @@ def proth(count,offset):
 
 
 class Test:
-    def __init__(self,k,rng,trim,style=0):
+    def __init__(self,k,rng,trim,style=0,price_attack=False):
         self.rng=rng;self.k=k;self.c=Counter()
         self.parts=[[101,103,107,109,113,127,131,137][:2**(k-1)],
                     [1009,1013,1019,1021][:2**(k-2)]]
@@ -34,7 +34,8 @@ class Test:
         self.harmful_universe=self.attack.copy()
         self.junk=[x for x in range(139,1000) if all(x%j for j in range(2,isqrt(x)+1))]
         self.attack.update(self.junk)
-        self.style=style;self.draft={};self.credit=Counter();self.local_attacks=Counter()
+        self.style=style;self.price_attack=price_attack;self.draft={};self.credit=Counter();self.local_attacks=Counter()
+        self.free_used=set();self.unspent={a:[] for a in self.tree}
         self.prices={q:w*rng.randrange(1,13) for q,w in self.weights.items()}
         self.done=set(); self.spoiled=set();self.open={()};self.finished=set()
         self.forbid=set();self.history=[2**k];self.realP=[2**k];self.last=None
@@ -71,6 +72,7 @@ class Test:
         for key in [v for _,v in self.tree[alpha]]+[self.opener[(a,)+alpha] for a in self.parts[h-1]]:
             _,fx,aa,v,_=self.cells[key]
             odds=list(fx)+list(aa)
+            if self.weights[self.cells[key][0]]:assert 2**v*prod(odds)<=self.n,("unfiltered carrier too large",key)
             ds=[2**e for e in range(v+1)]
             for p in odds:ds.extend([z*p for z in ds])
             self.attack.update(z for z in ds if 2<=z<=self.n)
@@ -92,7 +94,9 @@ class Test:
             self.c["virtual"]+=1;return None
         assert all(v%m for m in self.history),("S divisor before play",key,v,self.history)
         self.history.append(v);self.realP.append(v);self.c["P"]+=1
-        if not self.cells[key][-1]:self.credit[self.cells[key][0]]+=1
+        if not self.cells[key][-1]:
+            al=self.cells[key][0];self.credit[al]+=1
+            self.unspent[al].append(next(w for w,key2 in self.tree[al] if key2==key))
         return v
 
     def next(self,al,prefer):
@@ -170,10 +174,29 @@ class Test:
                         assert not z or z%y,("unrouted divisor",y,key,z,q,f,al,self.history)
                     if q and not had_q:self.spoiled.remove(q)
                     if f and not had_f:self.forbid.remove(f)
+                    price=0
+                    if f:
+                        i=next(j for j,part in enumerate(self.parts) if any(p in f for p in part))
+                        old=next(p for p in self.parts[i] if p in f)
+                        for p in self.parts[i]:
+                            if y%p:continue
+                            alt=(f-{old})|{p}
+                            already=alt in self.forbid;self.forbid.add(alt)
+                            for key in hits:
+                                z=self.value(key);assert not z or z%y,("pivot choice",y,p,z)
+                            if not already:
+                                self.forbid.remove(alt)
+                                cost=sum(alt<=t for t in self.targets)/4**i
+                                if cost:
+                                    assert ((self.unspent[al] and self.unspent[al][-1]>=cost) or
+                                            (not self.unspent[al] and al not in self.free_used)),("charge alternative",y,alt,cost)
+                                    self.c["alternative_prices"]+=1
+                                    price=max(price,cost)
                     self.c["legal_reply_audits"]+=1;self.c["dangerous"]+=bool(hits)
                     re=sum(sum(y%p==0 for p in a)>1 for a in self.parts)
-                    scored.append((y,len(hits),re,sum(y%z==0 for z in future.values())))
+                    scored.append((y,len(hits),re,sum(y%z==0 for z in future.values()),price))
                 mode=self.rng.randrange(4)
+                if self.price_attack and any(e[4] for e in scored):mode=4
                 if self.style>0 and self.c["S"]%self.style!=self.style-1:
                     y=next((j for j in self.junk if j in candidates),None) or self.rng.choice(scored)[0]
                 elif mode==0:y=self.rng.choice(scored)[0]
@@ -182,6 +205,17 @@ class Test:
                 if al is not None and al not in self.draft and (q or f):
                     self.local_attacks[al]+=1
                     assert self.local_attacks[al]<=self.credit[al]+1,("too many local attacks",al,self.history)
+                if f and f not in self.forbid:
+                    i=min(j for j,part in enumerate(self.parts) if any(p in f for p in part))
+                    price=sum(f<=t for t in self.targets)/4**i
+                    if price>0:
+                        pool=self.unspent[al]
+                        if pool:
+                            assert price<=pool.pop(),("positive charge exceeds available priority",al,price)
+                        else:
+                            assert al not in self.free_used,("second opening price",al,price)
+                            self.free_used.add(al)
+                        self.c["skinny_prices"]+=1
                 if q:self.spoiled.add(q)
                 if f:self.forbid.add(f)
                 self.history.append(y);self.c["S"]+=1
@@ -219,6 +253,6 @@ if __name__=="__main__":
     total=Counter()
     for k,reps in ((3,int(sys.argv[1]) if len(sys.argv)>1 else 20),(4,int(sys.argv[2]) if len(sys.argv)>2 else 5)):
         for seed in range(reps):
-            t=Test(k,Random(872+seed),[79,85,92,100][seed%4],(0,2,4,8)[seed%4])
+            t=Test(k,Random(872+seed),[79,85,92,100][seed%4],(0,2,4,8)[seed%4],"price" in sys.argv)
             total.update(t.run(k==3))
         print(k,reps,total,flush=True)
