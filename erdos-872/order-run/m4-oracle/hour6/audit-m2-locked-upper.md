@@ -111,3 +111,13 @@ The strict transfer gives contraction at a finite block length,
 so the fixed-parameter game argument applies before \(N\to\infty\).
 No particle estimates or unproved generic integer unit budget are
 used.
+
+**Same-strategy numerical addendum (`a59c229`, PASS).** No proof or
+code changed. At \(119/200=.595\) the prescribed
+2880/120/8/48000 grid reproduces upper composite-bin mass
+1.73452762351, downward third/fourth credits .006955310214
+and .002859180745, and exact maximal upper ratio
+\(4646055032528664683/2324366000000000000=1.9988483021\ldots<2\).
+Both starter lengths consequently satisfy
+\(O(N/\log^{.595}(2N))\), and the audited interval is now
+\([.595,5/8-\varepsilon]\), width strictly below .030.
