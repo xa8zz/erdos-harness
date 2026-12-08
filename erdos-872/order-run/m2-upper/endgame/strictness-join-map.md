@@ -58,6 +58,15 @@ claim, and the proposed replacements, are made explicit below.
    terminal units **after** the proper pre-\(t\) prices
    of a ready core. Do not deduce a \(\rho\) fraction of
    vertices for each separate template from pooled play.
+   Immediately after its genuine complete parent settles,
+   freeze the original reference on its **past** surviving
+   tags, before its current core-only decisions. Its after-
+   price comparison can omit their still-planned coupons;
+   this releases no actual money. Cull only entry deficits
+   attributable to earlier first losses. Never cull entry
+   donors by the final \(E\) marginals: ordinary current
+   core losses are precisely what the following preparation
+   factor pays. See [the preparation epochs](priced-preparation-epochs.md).
    Before the target band put a fixed price comparable to
    \(S_g M_g/P_{0,g}\) on the original raw joint donor, with
    \(M_g\) its narrowest marked grid and \(P_{0,g}\) its full
@@ -102,7 +111,15 @@ claim, and the proposed replacements, are made explicit below.
    factors can be removed by the marked gate. For dummy
    marginals integrate independent missing options normalized
    to mass one, using a true sibling containing the largest
-   charged option. [The saved-inventory voucher](privileged-line-voucher.md)
+   charged option. First price real reference losses
+   independently, then discard entry-underfunded marginals;
+   any remaining fake-edge price is dominated by a surviving
+   genuine entry reference, itself at most the earlier saved
+   price times the bounded cone factor. This is a one-sided
+   upper, not a lower on every already-closed filler fibre;
+   [the ambient lift](priced-ambient-live-lift.md) and the
+   entry correction above are needed together.
+   [The saved-inventory voucher](privileged-line-voucher.md)
    is an absolute debit against the upstream haircut; it is
    not a lower rate on every concrete future row. For fake-only
    older projections use M4 `2bd7f54`'s one reserved affine
