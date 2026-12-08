@@ -12,6 +12,14 @@ I up(W a,W b){assert(a>=0 && b>0);return I((a+b-1)/b);}
 I mul(I a,I b){return up(W(a)*b,Q);}
 struct F{I x;bool head,known;};
 bool pair_locked_smooth=false;
+bool clipped_dimer=false;
+bool fast_low=false;
+bool inherited_high=false;
+I dimer_types=0;
+int low_degree=3;
+I prime_split=1;
+bool tilted_pairs=false;
+#include "quotient_low.hpp"
 
 I offer(I* x,int n,I D) {
     I total=0;
@@ -74,6 +82,42 @@ int main(int argc,char**argv){
     if(argc>1&&std::string(argv[1])=="--pair-locked-smooth"){
         pair_locked_smooth=true;--argc;++argv;
     }
+    if(argc>1&&std::string(argv[1])=="--clip-dimer"){
+        clipped_dimer=true;--argc;++argv;
+    }
+    if(argc>1&&std::string(argv[1])=="--fast-low"){
+        assert(pair_locked_smooth);fast_low=true;--argc;++argv;
+    }
+    if(argc>1&&std::string(argv[1])=="--inherited-high"){
+        inherited_high=true;--argc;++argv;
+    }
+    if(argc>2&&std::string(argv[1])=="--dimer-types"){
+        dimer_types=std::stoll(argv[2]);argc-=2;argv+=2;
+    }
+    if(argc>2&&std::string(argv[1])=="--low-degree"){
+        low_degree=std::stoi(argv[2]);assert(low_degree>=3&&low_degree<=8);argc-=2;argv+=2;
+    }
+    if(argc>2&&std::string(argv[1])=="--prime-split"){
+        prime_split=std::stoi(argv[2]);assert(prime_split>=2&&prime_split<=8&&fast_low&&inherited_high);
+        argc-=2;argv+=2;
+    }
+    if(argc>1&&std::string(argv[1])=="--tilted-pairs"){
+        tilted_pairs=true;--argc;++argv;
+    }
+    if(argc==2&&std::string(argv[1])=="--low-probe"){
+        I D,h,hi;int n,m;
+        while(std::cin>>D>>h>>hi>>n>>m){
+            std::vector<F> fs(n),pk(m);std::vector<I> kh;
+            for(auto& f:fs){
+                I u;std::cin>>f.x>>f.known>>u;
+                if(f.known)kh.push_back(u);
+            }
+            for(auto& f:pk)std::cin>>f.x;
+            LowSketch k(D,fs,pk,kh,low_degree,tilted_pairs);
+            std::cout<<LowSketch::directed(k.price(h,hi))<<"\n";
+        }
+        return 0;
+    }
     if(argc==2&&std::string(argv[1])=="--probe"){
         I d;int n,h;
         while(std::cin>>d>>n>>h){
@@ -83,26 +127,65 @@ int main(int argc,char**argv){
         return 0;
     }
     I m,b,c,cm,h4,mm,hg,db,fg;std::cin>>m>>b>>c>>cm>>h4>>mm>>hg>>db>>fg;
-    I dx=c*(db+1),grid=std::lcm<I>(4*b*std::max<I>(mm,1),std::lcm<I>(6*std::max<I>(db,1),std::lcm<I>(2*c,8))),D=m*grid,n=b*(mm+1)+dx;
-    assert(D<=150000000);
+    I dc=dimer_types?dimer_types:c;
+    I dx=c+dc*db,grid=std::lcm<I>(4*b*prime_split*std::max<I>(mm,1),std::lcm<I>(6*std::max<I>(db,1),std::lcm<I>(2*dc,std::lcm<I>(2*c,8)))),D=m*grid,n=b*(mm+1)+dx;
+    assert(D<=150000000||(fast_low&&inherited_high&&D<=1000000000));
     std::vector<I> cmass(c),mass(m/2),masslo(m/2),cap(cm+1),pt(m+1);
     for(auto& x:cmass)std::cin>>x;
     for(auto& x:mass)std::cin>>x;
     for(auto& x:masslo)std::cin>>x;
     for(auto& x:cap)std::cin>>x;
     for(auto& x:pt)std::cin>>x;
+    std::vector<I> sublo,subhi;
+    if(clipped_dimer){
+        sublo.resize(2*m);subhi.resize(2*m);
+        for(auto& x:sublo)std::cin>>x;
+        for(auto& x:subhi)std::cin>>x;
+    }
+    std::vector<I> fixed_high(c);
+    if(inherited_high)for(auto& v:fixed_high)std::cin>>v;
+    std::vector<I> split_mass;
+    if(prime_split>1){
+        split_mass.resize(prime_split*b);
+        for(auto& v:split_mass)std::cin>>v;
+    }
+    auto dimer_weight=[&](I i,I a){
+        I bb=m-i-a-2;
+        auto width=[&](I v){
+            return std::max<I>(0,std::min({12*(a+1),6*m,12*m-4*v})-std::max(12*a,6*m-v));
+        };
+        I lo=0,hi=0;
+        for(I d=6*i;d<6*i+6&&d<2*m;++d){
+            I w=width(d),z=width(d+1);
+            hi+=subhi[d]*std::max(w,z);
+            lo+=sublo[d]*std::min(w,z);
+        }
+        I den=2*a>=m-i?4*a*(m-i-a):(m-i)*(m-i);
+        return std::pair<I,I>{I(W(lo)*4*m/(W(12)*den)),up(W(hi)*m,W(12)*(a+1)*bb)};
+    };
     std::vector<std::vector<I>> mat(n,std::vector<I>(n));
+    std::vector<bool> possible(n,true);
+    if(fast_low&&clipped_dimer)for(I j=c;j<dx;++j){
+        I ia=(j-c)/db,ib=(j-c)%db;
+        I vl=ib*grid/(3*db),vh=(ib+1)*grid/(3*db);
+        possible[j]=std::max(ia*grid/(2*dc),(grid-vh)/2)<=std::min({(ia+1)*grid/(2*dc),grid/2,grid-2*vl});
+    }
     std::vector<I> save(c),save3(c),s3(c);
     std::vector<I> prefix(hg*hg,h4);
     std::vector<I> low2(fg*fg,h4),low3(fg*fg*fg,h4),save4(c);
-    if(db)for(I i=0;3*(i+1)<=m;++i)for(I a=1;a<m/2;++a){
-        if(2*a+i<m || (a+1)+2*(i+1)>m)continue;
-        cmass[a*2*c/m]-=I(W(masslo[i])*m/(W(a+1)*(m-i-a)));
+    if(db&&!inherited_high)for(I i=0;3*(i+1)<=m;++i)for(I a=1;a<m/2;++a){
+        if(clipped_dimer){
+            if(2*(a+1)+i+1<m||a+2*i>=m)continue;
+            cmass[a*2*c/m]-=dimer_weight(i,a).first;
+        }else{
+            if(2*a+i<m || (a+1)+2*(i+1)>m)continue;
+            cmass[a*2*c/m]-=I(W(masslo[i])*m/(W(a+1)*(m-i-a)));
+        }
     }
-    for(I j=0;j<c;++j){assert(cmass[j]>=0);for(auto& v:mat[j])v=mul(cmass[j],h4);}
-    auto child=[&](std::vector<F>& f,I u,I col) {
+    for(I j=0;j<c;++j){assert(cmass[j]>=0);for(auto& v:mat[j])v=inherited_high?fixed_high[j]:mul(cmass[j],h4);}
+    auto child=[&](std::vector<F>& f,I u,I col,I split=1,I sub=0) {
         if(col>=dx) {
-            I j=(col-dx)/(mm+1),g=(col-dx)%(mm+1),den=2*b;
+            I j=((col-dx)/(mm+1))*split+sub,g=(col-dx)%(mm+1),den=2*b*split;
             f.push_back({u*(den-j-1)*grid/den,false,true});
             I r=u*j*grid/den;
             if(!mm)f.push_back({r,false,false});
@@ -111,8 +194,8 @@ int main(int argc,char**argv){
         } else if(col>=c) {
             I ia=(col-c)/db,ib=(col-c)%db;
             I vl=ib*grid/(3*db),vh=(ib+1)*grid/(3*db);
-            I al=std::max(ia*grid/(2*c),(grid-vh)/2);
-            I ah=std::min({(ia+1)*grid/(2*c),grid/2,grid-2*vl});
+            I al=std::max(ia*grid/(2*dc),(grid-vh)/2);
+            I ah=std::min({(ia+1)*grid/(2*dc),grid/2,grid-2*vl});
             if(ah<al){return;}
             f.push_back({u*al,false,true});f.push_back({u*(grid-vh-ah),false,true});
             f.push_back({u*vl,false,false});
@@ -126,10 +209,10 @@ int main(int argc,char**argv){
             while(rem>0){I v=std::min(rem,z);f.push_back({v,false,false});rem-=v;}
         }
     };
-    auto packed_child=[&](std::vector<F>& fs,std::vector<I>& hi,I u,I col) {
+    auto packed_child=[&](std::vector<F>& fs,std::vector<I>& hi,I u,I col,I split=1,I sub=0) {
         I U=u*grid,V=u+1;
         if(col>=dx) {
-            I j=(col-dx)/(mm+1),g=(col-dx)%(mm+1),den=2*b;
+            I j=((col-dx)/(mm+1))*split+sub,g=(col-dx)%(mm+1),den=2*b*split;
             fs.push_back({U*(den-j)/den,false,false});
             hi.push_back(V*(den-j)*grid/den);
             I r=U*j/den;
@@ -143,8 +226,8 @@ int main(int argc,char**argv){
         } else if(col>=c) {
             I ia=(col-c)/db,ib=(col-c)%db;
             I vl=ib*grid/(3*db),vh=(ib+1)*grid/(3*db);
-            I al=std::max(ia*grid/(2*c),(grid-vh)/2);
-            I ah=std::min({(ia+1)*grid/(2*c),grid/2,grid-2*vl});
+            I al=std::max(ia*grid/(2*dc),(grid-vh)/2);
+            I ah=std::min({(ia+1)*grid/(2*dc),grid/2,grid-2*vl});
             if(ah<al)return;
             fs.push_back({u*ah,false,false});fs.push_back({u*(grid-vl-ah),false,false});
             fs.push_back({u*vl,false,false});
@@ -180,7 +263,7 @@ int main(int argc,char**argv){
         }
         return std::min(v,direct);
     };
-    for(I i=1;i<m/2;++i)for(I j=1;j+1<=i && i+2*j+3<=m;++j) {
+    if(!inherited_high)for(I i=1;i<m/2;++i)for(I j=1;j+1<=i && i+2*j+3<=m;++j) {
         I rh=m-i-j,rl=rh-2,z=std::min(2*(j+1),rh);
         I cdf=cap[std::min(cm/2,cm*j/rh)];
         if(!cdf||!rl)continue;
@@ -200,7 +283,7 @@ int main(int argc,char**argv){
         I extra=I(W(h4-h-1)*cdf/Q);
         save[row]+=I(W(extra)*pt[rh]/(W(Q)*(i+1)*(j+1)));
     }
-    for(I i=1;i<hg/2;++i)for(I j=1;j+1<=i&&i+2*j+3<=hg;++j)
+    if(!inherited_high)for(I i=1;i<hg/2;++i)for(I j=1;j+1<=i&&i+2*j+3<=hg;++j)
         for(I k=1;k+1<=j&&i+j+2*k+4<=hg;++k) {
             I rh=hg-i-j-k,rl=rh-3;
             if(rl<=0)continue;
@@ -223,7 +306,7 @@ int main(int argc,char**argv){
             I exb=I(W(std::max<I>(0,va-vb-1))*cb/Q);
             save3[i*2*c/hg]+=I(W(exa+exb)*pt[rh*(m/hg)]/den);
         }
-    for(I i=1;i<fg/2;++i)for(I j=1;j+1<=i&&i+2*j+3<=fg;++j)
+    if(!inherited_high)for(I i=1;i<fg/2;++i)for(I j=1;j+1<=i&&i+2*j+3<=fg;++j)
         for(I k=1;k+1<=j&&i+j+2*k+4<=fg;++k)
             for(I l=1;l+1<=k&&i+j+k+2*l+5<=fg;++l){
                 I rh=fg-i-j-k-l,rl=rh-4;
@@ -242,25 +325,76 @@ int main(int argc,char**argv){
             }
     for(I i=0;i<m/2;++i) {
         I pm=up(W(mass[i])*m,m-i-1);
+        struct Cell{I a,bb,row,weight;};
+        std::vector<Cell> low_cells;
+        if(fast_low&&3*i<m){
+            I amin=std::max<I>(1,(m-i-2)/2),amax=std::min(m/2-1,m-2*i-1);
+            for(I a=amin;a<=amax;++a){
+                if(2*(a+1)+i+1<m)continue;
+                I bb=m-i-a-2;
+                if(bb<=0)continue;
+                I am=clipped_dimer?dimer_weight(i,a).second:up(W(mass[i])*m,W(a)*bb);
+                I row=db?c+(a*2*dc/m)*db+i*3*db/m:a*2*c/m;
+                if(am)low_cells.push_back({a,bb,row,am});
+            }
+        }
         for(I j=0;j<n;++j) {
+            if(!possible[j])continue;
             I cat=mm&&j>=dx?1+((j-dx)/(mm+1))*mm/b:0;
             I row=dx+(i*2*b/m)*(mm+1)+cat;
-            mat[row][j]+=mul(pm,price({}, {}, i, j, 1));
+            if(!fast_low){mat[row][j]+=mul(pm,price({}, {}, i, j, 1));continue;}
+            if(prime_split>1&&j>=dx){
+                std::vector<LowSketch> ks;double q0[8],pp[8];I p[8],rem=Q;
+                for(int l=0;l<prime_split;++l){
+                    std::vector<F> lo,pk;std::vector<I> hi;
+                    child(lo,i,j,prime_split,l);packed_child(pk,hi,i,j,prime_split,l);
+                    ks.emplace_back(D,lo,pk,hi,low_degree,tilted_pairs);
+                    q0[l]=ks.back().price(-1,0);
+                    p[l]=split_mass[((j-dx)/(mm+1))*prime_split+l];rem-=p[l];
+                }
+                assert(rem>=0);
+                auto mixture=[&](const double* ps){
+                    double v=rem*(*std::max_element(ps,ps+prime_split));
+                    for(int l=0;l<prime_split;++l)v+=p[l]*ps[l];
+                    return LowSketch::directed(v/Q);
+                };
+                mat[row][j]+=mul(pm,mixture(q0));
+                for(auto [a,bb,rr,am]:low_cells){
+                    for(int l=0;l<prime_split;++l)
+                        pp[l]=q0[l]*ks[l].price(a*grid,(a+1)*grid)*ks[l].price(bb*grid,(bb+2)*grid);
+                    I h=mixture(pp);
+                    if(db)mat[rr][j]+=mul(am,h);
+                    else if(h>h4)mat[rr][j]+=mul(am,h-h4);
+                }
+                continue;
+            }
+            std::vector<F> lo,pk;std::vector<I> hi;
+            child(lo,i,j);packed_child(pk,hi,i,j);
+            LowSketch sk(D,lo,pk,hi,low_degree,tilted_pairs);
+            double q=sk.price(-1,0);
+            mat[row][j]+=mul(pm,LowSketch::directed(q));
+            for(auto [a,bb,rr,am]:low_cells){
+                double p=q*sk.price(a*grid,(a+1)*grid)*sk.price(bb*grid,(bb+2)*grid);
+                I h=LowSketch::directed(p);
+                if(db)mat[rr][j]+=mul(am,h);
+                else if(h>h4)mat[rr][j]+=mul(am,h-h4);
+            }
         }
         if(3*i>=m)continue;
-        for(I a=1;a<m/2;++a) {
+        if(!fast_low)for(I a=1;a<m/2;++a) {
             if(2*(a+1)+i+1<m || a+2*i>=m)continue;
             I bb=m-i-a-2;
             if(bb<=0)continue;
-            I am=up(W(mass[i])*m,W(a)*bb);
+            I am=clipped_dimer?dimer_weight(i,a).second:up(W(mass[i])*m,W(a)*bb);
+            if(!am)continue;
             for(I j=0;j<n;++j) {
                 std::vector<F> fs={{a*grid,true,true},{bb*grid,true,true}};
                 I h=price(fs, {(a+1)*grid,(bb+2)*grid}, i, j, 2);
-                if(db)mat[c+(a*2*c/m)*db+i*3*db/m][j]+=mul(am,h);
+                if(db)mat[c+(a*2*dc/m)*db+i*3*db/m][j]+=mul(am,h);
                 else if(h>h4)mat[a*2*c/m][j]+=mul(am,h-h4);
             }
         }
-        if(4*i>=m)continue;
+        if(inherited_high||4*i>=m)continue;
         for(I a=1;a<m/2;++a)for(I j=1;j<=std::min(a+1,(m-a)/2);++j) {
             I tl=m-i-a-j-3,th=tl+3;
             if(tl>j+1||th<=i)continue;
