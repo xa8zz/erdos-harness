@@ -83,8 +83,8 @@ if __name__ == "__main__":
         c, d = run(len(widths), widths, rng)
         a += c
         b += d
-    lam, B = Q(1, 4), 64
-    for h in range(1, 200):
-        e = sum(Q(2 ** (j - 1), B**j) * lam ** (h - j - 1) for j in range(1, h))
-        assert (lam ** (h - 1) - e) / 2 >= lam**h
-    print(f"{a} batch cells, {b} legal adversarial moves; 199 exact induction checks")
+    for lam, B in [(Q(1, 4), 64), (Q(9, 20), 32)]:
+        for h in range(1, 200):
+            e = sum(Q(2 ** (j - 1), B**j) * lam ** (h - j - 1) for j in range(1, h))
+            assert (lam ** (h - 1) - e) / 2 >= lam**h
+    print(f"{a} batch cells, {b} legal adversarial moves; 398 exact induction checks")

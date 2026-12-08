@@ -96,5 +96,5 @@ lower bound for $L(n)$ from better arithmetic families or from other moves.
 `python3 check_projection_sweep.py` checks the weighted drafting
 inequality on 5,000 exact integer states with arbitrary erasures plus a
 direct sweep of small full products under adversarial/random carriers.
-Round 2, 01:45–01:51 UTC (rounded): 4 minutes theory and relevant
-literature/harness review, 2 minutes empirical checks, 0 minutes Lean.
+Round 2, 01:45–01:50 UTC (rounded): 4 minutes theory and relevant
+literature/harness review, 1 minute empirical checks, 0 minutes Lean.

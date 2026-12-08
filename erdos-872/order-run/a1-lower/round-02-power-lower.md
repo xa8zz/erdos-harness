@@ -56,7 +56,9 @@ root the actual first move is $2^k$. Inside the node:
    the carrier is $2^{k-|I|}$ times the product of the fixed primes and
    **all** these retained $a$'s. Skip an empty cell. If the carrier
    divides an earlier move it is already protected and is marked without
-   using a turn. Otherwise play it. Cell protection refers to the full
+   using a turn. A virtual claim is paired internally with a virtual
+   Shortener pass; continue until an actual move is needed. Otherwise
+   play it. Cell protection refers to the full
    retained collection, not separate witnesses for its members.
 3. After the prephase, the children are disjoint for harmful replies.
    A child $p_h$ is eligible if its thin suffix extends no recorded
@@ -180,9 +182,35 @@ $L(n)\ge \lambda^k W-o(n/\log n)
 \gg (n/\log n)(15/4)^{k-1}$, hence the claimed power, for example any
 $0<\beta<\log(15/4)/(4\log(RD))$.
 
+## Clean exponent: $\beta=1/10$
+
+Without changing the strategy or induction, use
+$$
+ \lambda=9/20,\quad B=32,\quad R=40,\quad D=e^9,\quad
+ \log Y_1=(\log n)^{0.02},\quad
+ j=\left\lfloor\frac{0.96H}{\log(RD)}\right\rfloor .
+$$
+Then $\log Y_j\le(\log n)^{0.98}$, still giving $m=n^{o(1)}$ and
+the same uniform arithmetic estimates. In particular $B^k/\eta$ and
+$C^k$ are fixed powers of $\log n$, negligible against $\sqrt{Y_1}$.
+Now $c_0=1/(B\lambda-2)=5/62$ and $(1-c_0)/2=57/124>9/20$.
+Each small part has harmonic mass at least $8.9$ eventually.
+The new exponent is at least
+$$
+ \frac{0.96\log((9/20)\,8.9)}{\log 40+9}
+   =0.1049771\ldots > 1/10 .
+$$
+Consequently the same proof would give $L(n)\gg n/(\log n)^{9/10}$.
+
 ## Verification boundary
 
 `python3 check_tagged_batches.py` exercises the lower-carrier immunity
 invariant in arbitrary cell orders with mixed and repeated-coordinate
 attacks, and checks the numerical induction with exact fractions. These
 checks are not a formal proof of the scheduling and arithmetic synthesis.
+`uv run --with sympy python check_tagged_end_to_end.py` executes the whole
+recursive routing and actual-integer legality checks on 64 small asymmetric
+prime grids: both complete upper-half grids and grids cut by the upper shell.
+It exercises compound Shortener moves and virtual claims. The batch radix
+is only 2, and tiny child pools can all be spoiled during an earlier
+prephase; these runs check legality, not a positive asymptotic constant.
