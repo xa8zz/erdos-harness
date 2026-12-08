@@ -13,8 +13,12 @@ def subsets(items):
 
 
 class Board:
-    def __init__(self, n, bins, targets, seed=0, first=None, mode="mixed"):
+    def __init__(self, n, bins, targets, seed=0, first=None, mode="mixed",
+                 weights=None, headroom=.85, mixed_blocks=False, balanced_packets=False):
         self.n, self.bins, self.rng, self.mode = n, bins, Random(seed), mode
+        self.weights, self.headroom = weights, headroom
+        self.mixed_blocks = mixed_blocks
+        self.balanced_packets = balanced_packets
         self.targets = tuple(sorted(set(targets)))
         self.k = len(self.targets[0])
         self.tag = next(p for p in (2, 3, 5, 7) if first is None or first % p)
@@ -140,14 +144,46 @@ class Node:
                 e = (p,) + key[0] + suffix
                 ranks = [t.index(p) for t in b.ext[e]]
                 b.stats["ambiguous_cells"] += len(set(ranks)) > 1
-                vals.append(sum((Q(2, 5)**i / 2**(h-1-i) for i in ranks), Q()))
+                ws = [b.weights[t][i] if b.weights else Q(2, 5)**i
+                      for t, i in zip(b.ext[e], ranks)]
+                vals.append(sum((v / 2**(h-1-i) for i, v in zip(ranks, ws)), Q()))
             self.prices[key] = max(vals)
         self.queue = sorted(self.cells, key=lambda c: (self.prices[c], c))
 
     def key(self, u):
         group = self.b.bins[self.b.bin_of[u[0]]]
+        if self.b.mixed_blocks or self.b.balanced_packets:
+            k, tag = self.b.k, self.b.tag
+            fixed = prod(u[1:] + self.s)
+            bound = (log(self.b.n/fixed)-k*log(tag))/log(group[-1])
+            if self.b.balanced_packets:
+                idx, start = group.index(u[0]), 0
+                for packet, length in enumerate((3, 4, max(1, len(group)-7))):
+                    end = min(len(group), start+length)
+                    if idx < end:
+                        size, path, lo, hi = end-start, (), start, end
+                        div = 1
+                        while size > max(1, bound-1)*div and hi-lo > 1:
+                            mid = (lo+hi)//2
+                            if idx < mid:
+                                hi, path = mid, path+(0,)
+                            else:
+                                lo, path = mid, path+(1,)
+                            div *= 2
+                        return (u[1:], self.b.bin_of[u[0]], (packet, path))
+                    start = end
+                raise AssertionError((group, idx))
+            cap = max(1, floor(bound))
+            cut = max(1, 4*len(group)//7)
+            idx = group.index(u[0])
+            if idx < cut:
+                block = (0, idx//(1 << (cap.bit_length()-1)))
+            else:
+                bsize = 1 if cap < 3 else 3*(1 << ((cap//3).bit_length()-1))
+                block = (1, (idx-cut)//bsize)
+            return (u[1:], self.b.bin_of[u[0]], block)
         x = self.b.n / prod(self.s)
-        cap = max(1, floor(.85 * log(x) / log(group[0])))
+        cap = max(1, floor(self.b.headroom * log(x) / log(group[0])))
         bsize = 2 ** min(floor(log2(cap)), floor(log2(len(group))))
         return (u[1:], self.b.bin_of[u[0]], group.index(u[0]) // bsize)
 
@@ -169,6 +205,10 @@ class Node:
             if ps:
                 z = b.claim(ps + fixed, len(fixed) + 1)
                 b.stats["fat_claims"] += len(ps) > 1
+                if b.mixed_blocks:
+                    b.stats["triadic_sector" if key[2][0] else "dyadic_sector"] += 1
+                if b.balanced_packets:
+                    b.stats[f"balanced_packet_{key[2][0]}"] += 1
                 if z is not None:
                     return z
         self.prephase = False
