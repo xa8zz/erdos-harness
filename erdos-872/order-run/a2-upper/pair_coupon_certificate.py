@@ -2,7 +2,10 @@
 
 from argparse import ArgumentParser
 from fractions import Fraction as F
-from math import comb
+from pathlib import Path
+from struct import pack
+from subprocess import run
+from tempfile import TemporaryDirectory
 
 from buchstab_certificate import euler_box, interval, omega_cells, prime_moment
 from coupon_certificate import Box, certify
@@ -45,7 +48,7 @@ def lower_cap_table(c, n, moment, prime):
     return lo
 
 
-def savings(c, m, caps, dominant):
+def savings(c, m, caps, dominant, rich=False):
     n = len(caps) - 1
     half = m // 2
     powlo = [0] + [fixed(Box(F(j, m)).power(-c))[0] for j in range(1, m + 1)]
@@ -58,6 +61,17 @@ def savings(c, m, caps, dominant):
     eta = [0] + [fixed((m // (k + 1)) * Box(1 + F(1, m // (k + 1))).log())[0]
                  for k in range(1, half + 1)]
     pair = [up(m * m * Q, m * m + 4 * i) for i in range(m * m + 1)]
+    if rich:
+        with TemporaryDirectory() as temp:
+            binary = Path(temp) / "prefix"
+            run(["c++", "-std=c++20", "-O3", str(Path(__file__).with_name("rich_prefix.cpp")), "-o", str(binary)], check=True)
+            data = bytearray()
+            for arr in (caps, powlo, prime, base, ep, eta, pair):
+                data.extend(pack(f"<{len(arr)+1}q", len(arr), *arr))
+            result = run([str(binary), str(m)], input=data, capture_output=True, check=True)
+            values = list(map(int, result.stdout.split()))
+            print("native prefix lower savings (rank3, rank>=4)", [v/Q for v in values])
+            return F(sum(values), Q)
     val = [0, 0]
     mass = [0, 0]
     boxes = [0, 0]
@@ -112,6 +126,7 @@ if __name__ == "__main__":
     args.add_argument("--grid", type=int, default=240)
     args.add_argument("--cap-grid", type=int, default=3000)
     args.add_argument("--pairs-only", action="store_true")
+    args.add_argument("--rich-prefix", action="store_true")
     opts = args.parse_args()
     h = euler_box()
     mesh = 100000
@@ -120,6 +135,6 @@ if __name__ == "__main__":
     b = Box(*interval(opts.c, mesh, 9, g, h))
     moment = Box(b.a / (1 + b.a), b.b / (1 + b.b))
     caps = lower_cap_table(opts.c, opts.cap_grid, moment, Box(*prime_moment(opts.c)))
-    gain = savings(opts.c, opts.grid, caps, not opts.pairs_only)
+    gain = savings(opts.c, opts.grid, caps, not opts.pairs_only, opts.rich_prefix)
     bound = old.b - gain
     print("improved multiplier <=", float(bound), "strictly below 2:", bound < 2)

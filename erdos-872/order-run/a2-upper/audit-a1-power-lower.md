@@ -56,3 +56,21 @@ target subfamilies on the \(2^3\) board and 335 original-product
 expanded-shell charge checks. I also reran A1's 7,358 randomized cells,
 4,830 legal attacking moves, 199 rational induction checks and 220 exact
 disjoint minimax products. No failure.
+
+## Follow-up: A1 `fe70fa1`
+
+The \(17/20\) denominator exponent, both move orders, survives a separate
+spot-check. The factor \(1/2\) on an inherited price really does multiply
+through each lower half-draft; the new surcharge is
+\(c_0=25/364\) and \((1-c_0)/2-\lambda=103/18200>0\).
+The bin-independent gap is preserved by every same-bin replacement.
+The recurrence \(P_t=P_{t-1}-p_{t-1}P_{t-2}\) uses that adjacent failures
+are mutually exclusive, then the first \(t-3\) links are independent
+of the last link. The separation ratio is \(0.952686\) rounded up,
+below \(0.97\); I independently obtained gain \(0.1519415708588>0.15\)
+and reran `check_gap_optimization.py`. For Shortener's first \(y\),
+the least prime \(\ell\nmid y\) is \(O(\log n)<Y_1\);
+\(\ell^k\) neither divides nor is divisible by \(y\ge2\).
+An original relevant \(y\) can be booked as one extra root threat, and
+\(k\log\ell=O((\log\log n)^2)=o(\log Y_1)\) preserves carrier capacity.
+No defect found; not a full independent formalization.

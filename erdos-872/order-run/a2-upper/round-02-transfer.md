@@ -2,7 +2,7 @@
 
 **Result (true minimax).** The same fixed-depth divisor-coupon policy gives
 \[
-                  L(N)\ll N/(\log(2N))^{0.545}.
+                  L(N)\ll N/(\log(2N))^{0.55}.
 \]
 The numerical test is an entrywise rigorous nonnegative matrix bound;
 neither the strategy nor the conclusion assumes a random opponent.
@@ -38,8 +38,10 @@ zero-leaf-mass limit. If the child is composite, every such factor is
   Thus use an extra factor \(1/(1+4bu)\) for child \(C\), or
   \(1/(1+4bul)\) for child \(P_j\). In the latter case, if
   \(b+u(1-l)<1/2\), the leading prime also pairs with \(b\), giving
-  a further \(1/(1+4bu(1-h))\). These are different targets from the
-  child-side pairs. Subtract only positive, certified savings on wholly
+  a further \(1/(1+4bu(1-h))\). The larger \(a\) similarly pairs with
+  the small tail when \(a+uh<1/2\), and with the leading prime when
+  \(a+u(1-l)<1/2\). These are different targets from the child-side
+  pairs. Subtract only positive, certified savings on wholly
   valid semiprime boxes from the divisor-coupon composite upper row.
 * For parents of rank at least three, keep the previous upper function
   unchanged. No discount just computed is added to this class.
@@ -76,4 +78,50 @@ python3 transfer_certificate.py .545 --prefix-grid 660
 
 the certificate has maximum ratio \(<1.999831\). Its 13 types are one
 composite and 12 equal-width prime-quotient bins. This closes the block
-induction for \(V_2(N)\) with the stated exponent.
+induction already at exponent \(0.545\).
+
+## Reaching exactly \(0.55\)
+
+The stronger native prefix enclosure `rich_prefix.cpp` retains the
+preceding proof and includes four refinements. All arithmetic is directed
+integer rounding (`__int128` intermediates); the small transcendental
+tables are the preceding Python enclosures.
+
+* For a known prime \(x\), if not all remaining factors form affordable
+  pairs with \(x\), a guaranteed mass is still
+  \([R_{\min}-\lfloor R_{\max}/(1/2-x_{\max})\rfloor T_{\max}]_+\).
+  Indeed at most that many factors (the integer under the floor) can
+  be too large and each costs at most \(T_{\max}\). On this available
+  mass \(s\) the group has price at most both \((1+4xs)^{-1}\) and
+  \(e^{-0.89\cdot4xs}\).
+* For remaining cap \(T\), the squared mass is bounded above by
+  \(jT^2+(R-jT)^2\), \(j=\lfloor R/T\rfloor\), by filling one slot
+  before the next. This strengthens the lower sum of remaining-pair
+  costs. The difference from \(R^2\) is nondecreasing in \(R\).
+* Eligible **quadruples** with a known majority \(x\) have cost
+  \(24x\,y_1y_2y_3\), at most \(24(1/8)^4<.01\). If \(x\) exceeds the
+  sum of the other known factors plus the appropriate multiple of \(T\),
+  and that whole group fits below \(1/2\), collect the coupons for
+  two known others and one remaining factor, one known other and two
+  remaining factors, or three remaining factors. Their total costs
+  are at least \(24xyzR,\ 12xyR(R-T)_+,\ 4xR(R-T)_+(R-2T)_+\)
+  respectively. The last two use sequential sampling of different
+  factors: \(t!e_t\ge R(R-T)_+\cdots(R-(t-1)T)_+\). Each log saving
+  is at least \(0.99\) of its cost. These groups do not overlap any
+  of the earlier pairs/triples.
+* Increases in resolution only include wholly valid cells. An integer
+  positive vector verifies the final matrix bound; no eigensolver
+  roundoff enters the sign test.
+
+Run
+
+```
+python3 transfer_certificate.py .55 --rich-prefix --prefix-grid 3000 --cap-grid 30000 --grid 3072 --bins 48
+```
+
+At \(c=.55\), lower savings are \(0.0311892215251\) and
+\(0.1893592127552\) on rank-three and higher-rank prefix boxes. The
+remaining unconditioned composite mass is at most \(0.367254874237\).
+Even *before* the extra optional pairings with \(a\), the 49-type
+certificate gives maximum ratio \(<1.998906\). The stronger entries
+cannot increase the true transfer multiplier.

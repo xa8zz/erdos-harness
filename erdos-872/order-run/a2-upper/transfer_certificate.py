@@ -63,6 +63,13 @@ def matrix(c, grid, bins, comp):
                     t = 1 - vv[1]
                     num = grid * grid * t.denominator
                     hi = up(hi * num, num + 4*j*r*t.numerator)
+                if z and 2 * ((i+1) * vv[1].denominator + R * vv[1].numerator) < grid * vv[1].denominator:
+                    num = grid * grid * vv[0].denominator
+                    hi = up(hi * num, num + 4*i*r*vv[0].numerator)
+                if z and 2 * ((i+1) * vv[0].denominator + R * (vv[0].denominator-vv[0].numerator)) < grid * vv[0].denominator:
+                    t = 1 - vv[1]
+                    num = grid * grid * t.denominator
+                    hi = up(hi * num, num + 4*i*r*t.numerator)
                 saving = max(0, base - hi) * a * b // ((1+a)*(1+b))
                 delta[z] += saving * powlo[R] // (Q * (i+1) * (j+1))
     c_upper = up(comp.numerator * Q, comp.denominator)
@@ -88,6 +95,7 @@ if __name__ == "__main__":
     args.add_argument("--cap-grid", type=int, default=4500)
     args.add_argument("--grid", type=int, default=720)
     args.add_argument("--bins", type=int, default=12)
+    args.add_argument("--rich-prefix", action="store_true")
     opts = args.parse_args()
     c, mesh = opts.c, 100000
     g, h = omega_cells(mesh, 9), euler_box()
@@ -95,7 +103,7 @@ if __name__ == "__main__":
     b = Box(*interval(c, mesh, 9, g, h))
     moment = Box(b.a / (1+b.a), b.b/(1+b.b))
     caps = lower_cap_table(c, opts.cap_grid, moment, Box(*prime_moment(c)))
-    gain = savings(c, opts.prefix_grid, caps, True)
+    gain = savings(c, opts.prefix_grid, caps, True, opts.rich_prefix)
     comp = old.b - gain - tilted_prime(c).a
     B, delta = matrix(c, opts.grid, opts.bins, comp)
     r, v = ratio(B)
