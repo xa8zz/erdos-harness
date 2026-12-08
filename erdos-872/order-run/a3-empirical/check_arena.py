@@ -3,6 +3,7 @@
 import argparse
 import functools
 import itertools
+import math
 import subprocess
 
 
@@ -92,6 +93,15 @@ def check(binary, n, pro, short):
                                 assert d in ds[x], (n, i, x, d, "heavy slot")
                         break
                 marked |= ds[x]
+            if pro.startswith("burn"):
+                upper = {t for t in live if t > n//2}
+                up = {d: sum(t != d and t % d == 0 for t in live) for d in live}
+                def energy(t):
+                    weights = [up[d] for d in ds[t] & live]
+                    return sum(z*z if pro == "burnsq" else int(1024*math.sqrt(z)) if pro == "burnsqrt"
+                               else z for z in weights)
+                if upper and max(energy(t) for t in upper) > 0:
+                    assert x == max(upper,key=lambda t:(energy(t),t))
             node = 1
             active_path = []
             while True:
@@ -112,6 +122,14 @@ def check(binary, n, pro, short):
             assert up[x] == max(up.values())
             if up[x] == 0:
                 assert degree(x, live) == max(degree(z, live) for z in live)
+        elif short in ("topkill", "rare"):
+            scores = {d: sum((4096//(1+len(ds[t])) if short == "rare" else 1)
+                             for t in live if t > n//2 and d in ds[t]) for d in live}
+            best = max(scores.values())
+            if best:
+                assert x == min(d for d in live if scores[d] == best)
+            else:
+                assert degree(x, live) == max(degree(z, live) for z in live)
         if x in f:
             score += base**r
         live = {y for y in live if y % x and x % y}
@@ -126,6 +144,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     runs = list(itertools.product((17, 45, 100, 160), ("fan2", "fan3", "fan4", "nested", "burn"),
                                   ("root", "rootlocal", "maxdeg", "divkill", "prime")))
+    runs += list(itertools.product((45,100), ("burn", "burnsq", "burnsqrt"), ("topkill", "rare")))
     for case in runs:
         check(args.binary, *case)
     print(f"{len(runs)} independent trace replays checked (legality, maximality, selector, reply, bank)")

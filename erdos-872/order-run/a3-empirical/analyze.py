@@ -18,7 +18,6 @@ def analyze(src, out):
     with open(src) as f:
         rows = list(csv.DictReader(f))
     grid = {}
-    families = {}
     for r in rows:
         n = int(r["n"])
         pair = r["P"], r["S"]
@@ -26,7 +25,6 @@ def analyze(src, out):
         if pair in values:
             raise ValueError((n, pair, "duplicate row"))
         values[pair] = int(r["length"])
-        families[n, *pair] = r
     srows, curves = [], {}
     for n, values in sorted(grid.items()):
         ps = sorted({p for p, _ in values})
@@ -46,7 +44,7 @@ def analyze(src, out):
         curves.setdefault(("matrix", "maximin"), []).append((n, floor))
     def write(name, data):
         with open(out / name, "w") as f:
-            w = csv.DictWriter(f, fieldnames=data[0].keys())
+            w = csv.DictWriter(f, fieldnames=data[0].keys(),lineterminator="\n")
             w.writeheader()
             w.writerows(data)
     write("matrix_summary.csv", srows)

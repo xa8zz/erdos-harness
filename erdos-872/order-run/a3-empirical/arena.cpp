@@ -2,6 +2,7 @@
 #include <array>
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -193,7 +194,9 @@ struct Game {
     unique_ptr<Buckets> upq;
     vector<int> up,remaining,sweep_idx,active_idx,active_path,plays;
     unique_ptr<Fan> fan;
-    priority_queue<pair<int64_t,int>> burners;
+    priority_queue<pair<int64_t,int>> burners,target_kills;
+    vector<int> asset;
+    vector<int64_t> kill_value;
     array<int,5> init{},scored_p{},scored_s{};
     Game(const Board& b,string p,string s,string mode):b(b),p(p),s(s),n(b.n),top(n),left(n-1),
             audit(mode=="audit"),trace(mode=="trace"),live(n+1,1),degree(n),up(n+1),remaining(n+1),sweep_idx(n+1),active_idx(n+1){
@@ -208,10 +211,22 @@ struct Game {
         }
         if(p=="nested")fan=make_unique<Fan>(b,0,true);
         else if(p.starts_with("fan"))fan=make_unique<Fan>(b,p.back()-'0',false);
-        if(p=="burn")for(int x=n/2+1;x<=n;x++) burners.emplace(burn_score(x),x);
+        if(p.starts_with("burn"))for(int x=n/2+1;x<=n;x++) burners.emplace(burn_score(x),x);
+        if(s=="topkill" || s=="rare"){
+            asset.resize(n+1);kill_value.resize(n+1);
+            for(int x=n/2+1;x<=n;x++){
+                asset[x]=s=="rare" ? 4096/(1+b.ds(x).size()) : 1;
+                for(int d:b.ds(x))kill_value[d]+=asset[x];
+            }
+            for(int d=2;d<=n/2;d++)if(kill_value[d]) target_kills.emplace(kill_value[d],-d);
+        }
     }
     int64_t burn_score(int x) const {
-        int64_t sum=0;for(int d:b.ds(x))if(live[d])sum+=up[d];
+        int64_t sum=0;
+        for(int d:b.ds(x))if(live[d]){
+            int64_t u=up[d];
+            sum+=p=="burnsq"?u*u:(p=="burnsqrt"?int64_t(std::sqrt(double(u))*1024):u);
+        }
         return sum;
     }
     void erase_vertex(int x){
@@ -222,6 +237,7 @@ struct Game {
         if(fan)fan->erased(x);
         for(int d:b.ds(x))if(live[d]){
             --up[d];degree.dec(d);if(upq)upq->dec(d);
+            if(!asset.empty())kill_value[d]-=asset[x];
         }
         for(int y=2*x;y<=n;y+=x)if(live[y])degree.dec(y);
         for(int y=b.deepest[x];y;y=b.parent[y])--remaining[y];
@@ -232,7 +248,7 @@ struct Game {
         if(fan){int v=fan->choose(degree.key,audit);if(v)return v;return low_degree();}
         if(p=="largest")return largest();
         if(p=="lowdeg")return low_degree();
-        if(p=="burn"){
+        if(p.starts_with("burn")){
             while(!burners.empty()){
                 auto [bound,x]=burners.top();burners.pop();
                 if(!live[x])continue;
@@ -293,6 +309,19 @@ struct Game {
             if(prime<=n)return prime;
             while(small<=n && !live[small])++small;
             return small;
+        }
+        if(s=="topkill" || s=="rare"){
+            while(!target_kills.empty()){
+                auto [cached,neg]=target_kills.top();target_kills.pop();
+                int d=-neg;
+                if(!live[d])continue;
+                if(kill_value[d]!=cached){
+                    if(kill_value[d])target_kills.emplace(kill_value[d],neg);
+                    continue;
+                }
+                return d;
+            }
+            return degree.maximum();
         }
         if(s=="root" || s=="rootlocal" || s=="hybrid"){
             int x=sweep(1,0,s!="rootlocal");
