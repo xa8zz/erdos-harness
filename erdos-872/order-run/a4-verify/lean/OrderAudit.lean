@@ -8,5 +8,7 @@ import OrderAudit.Dilation
 import OrderAudit.Moment
 import OrderAudit.Roots
 import OrderAudit.PrimePhase
+import OrderAudit.RootBijection
+import OrderAudit.BandDraft
 
 /-! Finite upper and lower certificates for the official Erdős 872 game. -/

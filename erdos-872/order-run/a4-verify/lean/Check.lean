@@ -14,3 +14,5 @@ import OrderAudit
 #print axioms OrderAudit.PrimePhase.aggregate
 #print axioms OrderAudit.PrimePhase.restart
 #print axioms OrderAudit.Weighted.restart_sifted
+#print axioms OrderAudit.Roots.large_prime_bijection
+#print axioms OrderAudit.BandDraft.coupon_prehit
