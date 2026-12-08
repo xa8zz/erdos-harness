@@ -39,8 +39,8 @@ static std::pair<int,int> burn(const Solver& g,U board,int n) {
 }
 
 int main(int argc,char** argv){
-    if(argc<4 || argc>7){
-        std::cerr<<"profile FIRST LAST exact.csv [TT_LOG2=21] [DEPTH=1] [STEP=1]\n";return 2;
+    if(argc<4 || argc>8){
+        std::cerr<<"profile FIRST LAST exact.csv [TT_LOG2=21] [DEPTH=1] [STEP=1] [PREFIX.csv]\n";return 2;
     }
     int lo=std::atoi(argv[1]),hi=std::atoi(argv[2]),lg=argc>4?std::atoi(argv[4]):21;
     int depth=argc>5?std::atoi(argv[5]):1,step=argc>6?std::atoi(argv[6]):1;
@@ -49,6 +49,7 @@ int main(int argc,char** argv){
     std::ifstream f(argv[3]);std::string line;
     if(!f)return 2;
     std::array<std::array<int,2>,SIZE+2> vals{};
+    std::array<std::array<std::vector<int>,2>,SIZE+2> prefixes;
     std::getline(f,line);
     while(std::getline(f,line)){
         for(char& c:line)if(c==',')c=' ';
@@ -56,13 +57,32 @@ int main(int argc,char** argv){
         int n,p,s;row>>n>>p>>s;
         if(row && n<=hi)vals[n]={p,s};
     }
+    if(argc==8){
+        std::ifstream file(argv[7]);if(!file)return 2;
+        std::getline(file,line);
+        while(std::getline(file,line)){
+            for(char& c:line)if(c==',')c=' ';
+            std::istringstream row(line);int n,ply,v,x;char start,act;
+            row>>n>>start>>ply>>act>>v>>x;
+            if(!row || n<lo || n>hi)continue;
+            auto& pp=prefixes[n][start=='S'];
+            if(size_t(ply)!=pp.size()+1)throw std::invalid_argument("unordered prefix");
+            pp.push_back(x);
+        }
+    }
     std::cout<<"n,starter,ply,actor,value,chosen,live_divs,live_prime_divs,live_multiples,burnsq,burnsq_regret,burnsq_score,all_optimal\n";
     for(int n=lo;n<=hi;n+=step){
         if(!vals[n][0]){std::cerr<<"missing n="<<n<<"\n";return 2;}
         U root=0;for(int i=0;i<g.sz;++i)if(g.value[i]<=n)root|=bit(i);
         for(bool starter:{false,true}){
             U m=root;int k=vals[n][starter];bool s=starter;
-            for(int ply=1;m && ply<=depth;++ply){
+            auto const& pp=prefixes[n][starter];
+            for(int x:pp){
+                auto it=std::find(g.value.begin(),g.value.begin()+g.sz,x);
+                if(it==g.value.begin()+g.sz || !(m&bit(it-g.value.begin())))throw std::invalid_argument("illegal prefix");
+                m&=~g.nb[it-g.value.begin()];--k;s=!s;
+            }
+            for(int ply=int(pp.size())+1;m && ply<=depth;++ply){
                 std::vector<int> options;
                 for(U a=m;a;a&=a-1){
                     int i=first(a);U child=m&~g.nb[i];

@@ -189,12 +189,12 @@ struct Fan {
 struct Game {
     const Board& b;
     string p,s;
-    int n,top,prime=2,small=2,left,moves=0,roots_fired=0,local_moves=0;
+    int n,top,prime=2,small=2,left,moves=0,roots_fired=0,local_moves=0,last_short=0;
     bool audit,trace,telemetry;
     vector<char> live;
     Buckets degree;
     unique_ptr<Buckets> upq;
-    vector<int> up,remaining,sweep_idx,active_idx,active_path,plays;
+    vector<int> up,remaining,sweep_idx,active_idx,active_path,plays,newly_safe;
     unique_ptr<Fan> fan;
     unique_ptr<PreSweep> pre;
     priority_queue<pair<int64_t,int>> burners,target_kills;
@@ -233,6 +233,10 @@ struct Game {
         }
         return sum;
     }
+    void decrement(int x){
+        degree.dec(x);
+        if(telemetry && x>n/2 && !degree.key[x])newly_safe.push_back(x);
+    }
     void erase_vertex(int x){
         if(!live[x])return;
         live[x]=0;--left;
@@ -240,10 +244,10 @@ struct Game {
         if(upq)upq->erase(x);
         if(fan)fan->erased(x);
         for(int d:b.ds(x))if(live[d]){
-            --up[d];degree.dec(d);if(upq)upq->dec(d);
+            --up[d];decrement(d);if(upq)upq->dec(d);
             if(!asset.empty())kill_value[d]-=asset[x];
         }
-        for(int y=2*x;y<=n;y+=x)if(live[y])degree.dec(y);
+        for(int y=2*x;y<=n;y+=x)if(live[y])decrement(y);
         for(int y=b.deepest[x];y;y=b.parent[y])--remaining[y];
     }
     int low_degree(){int v=degree.min_positive();return v?v:largest();}
@@ -344,6 +348,7 @@ struct Game {
     }
     void play(int x,bool short_turn){
         if(x<2 || x>n || !live[x])throw logic_error("illegal move");
+        if(telemetry)newly_safe.clear();
         if(trace)cerr<<(short_turn?'S':'P')<<" "<<x<<"\n";
         if(audit){
             for(int y:plays)if(y%x==0 || x%y==0)throw logic_error("not an antichain");
@@ -359,19 +364,29 @@ struct Game {
             if(pre)pre->note(x);
             if(fan)fan->capture(x);
             if(telemetry){
-                int dv=0,pd=0,strong=0,strong_p=0;int64_t sq=0;
+                int dv=0,pd=0,strong=0,strong_p=0,phantom=0;int64_t sq=0,psq=0,ghost_sq=0;
                 for(int d:b.ds(x))if(live[d]){
-                    ++dv;pd+=b.spf[d]==d;sq+=int64_t(up[d])*up[d];
+                    int64_t z=int64_t(up[d])*up[d];sq+=z;++dv;
+                    if(b.spf[d]==d){++pd;psq+=z;}
+                    else {
+                        bool all_dead=true;
+                        for(int v=d;v>1;v/=b.spf[v])if(live[b.spf[v]]){all_dead=false;break;}
+                        if(all_dead){++phantom;ghost_sq+=z;}
+                    }
                     if(up[d]>strong){strong=up[d];strong_p=d;}
                 }
                 cerr<<moves/2+1<<","<<x<<","<<b.omega[x]<<","<<dv<<","<<pd<<","<<up[x]
-                    <<","<<strong_p<<","<<strong<<","<<sq<<","<<left<<"\n";
+                    <<","<<strong_p<<","<<strong<<","<<sq<<","<<left<<","<<last_short
+                    <<","<<psq<<","<<phantom<<","<<ghost_sq;
             }
         }
         if(fan && fan->wt[x])fan->bank+=fan->score_unit;
         erase_vertex(x);
         for(int d:b.ds(x))erase_vertex(d);
         for(int y=2*x;y<=n;y+=x)erase_vertex(y);
+        if(telemetry && !short_turn)
+            cerr<<","<<count_if(newly_safe.begin(),newly_safe.end(),[&](int v){return live[v];})<<"\n";
+        if(short_turn)last_short=x;
         ++moves;
     }
     void verify() const {
@@ -387,14 +402,14 @@ struct Game {
             if(degree.key[x]!=total || up[x]!=mult)throw logic_error("degree mismatch");
         }
     }
-    void run(){
-        if(telemetry)cerr<<"P_turn,x,Omega,live_divs,live_prime_divs,live_multiples,strongest_div,strongest_up,squared_mass,live\n";
+    void run(int opening=0){
+        if(telemetry)cerr<<"P_turn,x,Omega,live_divs,live_prime_divs,live_multiples,strongest_div,strongest_up,squared_mass,live,previous_S,prime_squared_mass,composites_all_primes_dead,all_dead_squared_mass,new_safe_upper\n";
         weight before=0;
         while(left){
             bool is_s=moves%2;
             if(fan && !is_s)before=fan->bank;
             if(audit)verify();
-            play(is_s?shorten():pro(),is_s);
+            play(is_s?shorten():(opening && !moves?opening:pro()),is_s);
             if(remaining[1]!=left)throw logic_error("live count");
             if(fan && (is_s || !left) && fan->bank<before)throw logic_error("round bank decreased");
         }
@@ -403,7 +418,7 @@ struct Game {
 };
 
 int main(int argc,char** argv){
-    if(argc<4 || argc>5){cerr<<"arena N P|base|all S|base|all [audit|trace|telemetry]\n";return 2;}
+    if(argc<4 || argc>6){cerr<<"arena N P|base|all S|base|all [run|audit|trace|telemetry] [burn opening]\n";return 2;}
     int n=atoi(argv[1]);if(n<2)return 2;
     vector<string> ps={"fan2","fan3","fan4","nested","burn","lowdeg","largest"};
     vector<string> ss={"maxdeg","divkill","prime","root","rootlocal","hybrid"};
@@ -418,14 +433,16 @@ int main(int argc,char** argv){
     string sn=argv[3];
     if(sn.starts_with("presweep_") || sn.starts_with("pretop_"))ss={sn};
     else subset(ss,{"topkill","rare"},sn);
-    string mode=argc==5?argv[4]:"";
-    if(mode!="" && mode!="audit" && mode!="trace" && mode!="telemetry")throw invalid_argument(mode);
+    string mode=argc>=5?argv[4]:"run";
+    if(mode!="run" && mode!="audit" && mode!="trace" && mode!="telemetry")throw invalid_argument(mode);
+    int open=argc==6?atoi(argv[5]):0;
+    if(argc==6 && (open<2 || open>n || ps.size()!=1 || !ps[0].starts_with("burn")))throw invalid_argument("forced burn opening");
     Board b(n);
     cout<<"n,P,S,length,root_fires,S_cone_nonroot,F2,P2,S2,F3,P3,S3,F4,P4,S4,seconds,pre_top,pre_local,pre_good,pre_last_good,pre_deferred\n";
     for(const auto& p:ps)for(const auto& s:ss){
         auto start=chrono::steady_clock::now();
         Game game(b,p,s,mode);
-        game.run();
+        game.run(open);
         double secs=chrono::duration<double>(chrono::steady_clock::now()-start).count();
         cout<<n<<","<<p<<","<<s<<","<<game.moves<<","<<game.roots_fired<<","<<game.local_moves;
         for(int k=2;k<=4;k++)cout<<","<<game.init[k]<<","<<game.scored_p[k]<<","<<game.scored_s[k];
