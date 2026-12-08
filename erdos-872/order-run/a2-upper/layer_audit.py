@@ -2,7 +2,6 @@
 
 from functools import cache
 from itertools import combinations
-from math import prod
 
 from cones import least_factors, partition
 
@@ -60,6 +59,27 @@ def biased_draft():
     print("all opposing group preemptions incl. passes and all prehit sets:", cases)
 
 
+def large_prime_bijection():
+    tested = 0
+    for n in range(3, 601):
+        lf = least_factors(n)
+        found = set()
+        for r in roots(n):
+            k, p, y = 0, 1, r
+            while y > 1:
+                p = lf[y]
+                y //= p
+                k += 1
+            if k >= 3 and p**3 > n:
+                found.add(r)
+        predicted = {p * t for p in range(2, n + 1) if lf[p] == p and p*p <= n < p**3
+                     for t in roots(n // p) if lf[t] != t}
+        assert found == predicted, (n, found ^ predicted)
+        tested += 1
+    print("largest-prime composite-child bijection boards:", tested)
+
+
 if __name__ == "__main__":
     check_layers()
     biased_draft()
+    large_prime_bijection()
