@@ -177,6 +177,16 @@ It strictly exceeds the adaptive upper by fixed choices. No move
 in this lower relies on P sustaining the initial menu for an
 entire game; it tests the advertised *static upper certificates*.
 
+For explicit interval choices, `check_prepared_portfolio_constants.py`
+uses \(\rho=10^{-5},\epsilon=10^{-6},L=20\), four base intervals
+of width \(10^{-13}\) starting at \(.291+j10^{-11}\) for
+\(j=1,2,4,8\), and \(T\) of the same width starting at .602.
+It checks disjoint buffered pad ranges, bounds the integrands
+over all six rectangles, and gives a certified margin exceeding
+\(.013\sum_s M_s/s+o(1)\), using \(e^{-L}<2^{-L}\) and
+\(e^{-\epsilon}>1-\epsilon\). This is a normalized prepared
+subtotal margin, **not** a numerical exponent improvement.
+
 ## Why the prehistory is not freely selectable
 
 P can prevent S from choosing **every** pad pair on any post hoc
