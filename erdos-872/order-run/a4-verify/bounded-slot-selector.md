@@ -1,0 +1,15 @@
+# A one-phase bounded-slot selector
+
+**Claim (true Prolonger-first minimax lower bound).** Let \(F\subset(n/2,n]\cap[2,n]\) have at most \(r\) nontrivial proper divisors per target, where \(r\ge1\). Prolonger can force at least \(|F|/(r+2)^r\) exact targets played by **either** player. There is no restriction on Shortener. In particular, for every fixed \(k\ge2\),
+\[
+L(n)\gg_k \frac{n(\log\log n)^{k-1}}{\log n}.
+\]
+Take the upper-half integers with \(\Omega(t)=k\). They have at most \(r=2^k-2\) nontrivial proper divisors, and Landau's fixed-\(k\) theorem at \(n\) and \(n/2\) gives the asserted target count. No uniformity in \(k\) is needed for this statement.
+
+**Finite proof.** Regard the nontrivial proper divisors of \(t\) as its slot set \(D_t\). Keep the still legal targets; they are incomparable with each other. Mark the slots of every Prolonger target in \(C\); no marked slot is subsequently legal. Put \(s=r+2\), \(w_t=s^{|D_t\cap C|-r}\), and bank the number of exact targets played plus the sum of live \(w_t\).
+
+For an unmarked slot \(x\) write \(h(x)=\sum_{t:x\in D_t}w_t\) over live targets. Choose a maximizer \(v\), with \(H=h(v)>0\). On the live \(v\)-star take the probability measure proportional to \(w_t\). Call an unmarked slot *heavy* if its frequency in this star exceeds \(r/(r+1)\). There are at most \(r\) heavy slots: the sum of all frequencies is at most \(r\). The union bound shows that the mass of edges missing at least one heavy slot is strictly less than \(r/(r+1)<1\). Play a \(v\)-star target \(f\) containing all heavy slots.
+
+If Shortener replies with an unmarked proper divisor \(x\) not in \(D_f\), its pre-round star weight is at most \(H\). The \(v\)-star avoiding \(x\) has pre-round weight at least \(H/(r+1)\), since \(x\) is not heavy. Each member of this latter star earns at least \((s-1)w_t\): an unplayed survivor newly marks \(v\); the chosen \(f\) replaces \(w_f\) by \(1\ge s w_f\) since it previously had an unmarked slot. All other survivors do not lose weight. Compare **from before the round**: the star lost at \(x\) costs its original weight, not its transient post-capture weight. Thus the positive gain is at least \((s-1)H/(r+1)=H\), covering the loss. A marked slot or a slot of \(f\) is illegal; an exact Shortener target removes only itself, costing at most one and scoring one. A move that is neither a proper divisor nor an exact live target kills none, since the targets are in the upper half. This also handles a missing last reply. If \(H=0\), every live target has all slots marked; any target can be played without risk. The game cannot terminate with a live target. At exhaustion the bank is the exact score, at least its initial \(|F|s^{-r}\).
+
+**Verification boundary.** First independent integer fuzz: 31,240 nontrivial weighted rank-2 through rank-5 states, all star replies, no negative full-round change. The abstract argument uses only the rank bound, not the arithmetic definition of the slots. This replaces the specialized rank-three selector, not the upper-bound argument. The explicit constant is weak and does not settle the true order.

@@ -1,0 +1,15 @@
+# Extra semiprime coupons at no cost to the prime coupons
+
+**Finite lemma.** In a narrow increasing magnitude band \((n^a,n^b]\), simultaneously sweep prime groups \(p\) and semiprime groups \(p_1p_2\), using only squarefree atoms \(>n^\alpha\) and width \(b-a<\alpha\). Keep every previous prime coupon \(\lambda_p=s/(s+1)\), \(s=\lceil1/a\rceil-1\); assign each pair an *additional multiplicative* coupon \(1/(1+2a_1a_2)\), \(a_j=\log_n p_j\).
+
+For one opposing move \(y\le n\), let \(k\) be the number of dividing in-band prime groups. No such prime can be a factor of an in-band pair. If \(k=s\), no pair divides \(y\), since its product together with those distinct primes would exceed \(n^{(s+1)a}\ge n\). Otherwise the other atoms in \(y\) have total log mass \(T\le1-ka\), and the sum of \(2a_1a_2\) over dividing in-band pairs is at most \(T^2\). Since \(a\ge1/(s+1)\) and \(k\le s-1\),
+\[
+ k/s+(1-ka)^2\le k/s+(1-k/(s+1))^2\le1 .
+\]
+The last inequality reduces to \(s(s-k)\ge1\) when \(k>0\). Thus use costs \(1/s\) for each preempted prime and \(2a_1a_2\) for each preempted pair: the *combined* cost never exceeds one. This preserves the full discrete single-prime gain, not just its continuous approximation.
+
+As in A2's band argument, discard from the estimate tags having two distinct candidate divisors in the same band. For fixed \(\alpha\), a tag has at most \(1/\alpha\) atoms. Distinct subset-sum collisions of their log-sizes lie on finitely many hyperplanes of zero measure in the continuous reciprocal-prime box measure. The count of all multiples of such tuples is at most \(n\) times the product of distinct prime reciprocals. Mertens on rectangles and mesh refinement therefore make the exception negligible, even for overlapping pairs; use the stronger \(c'\)-moment for normalized weight. Earlier-band Shortener moves are all \(n^\alpha\)-rough integers \(\le n^a\), at most \(O_\alpha(n^a/\log n+1)\), not a full interval of integers. A previous Prolonger selection preempts only boundedly many distinct such divisors, each incident to at most \(O(Cn^{1-a})\) terminal price. An earlier smaller Shortener selection which makes a group divisor unavailable either kills its whole surviving tag or cannot be comparable to it. Distinct groups in the same band do not divide one another.
+
+In a regular band each surviving terminal tag has at most one current group \(g\), with resource \(b_g\) as above. Give unpreempted groups price \(\lambda_g=1/(1+b_g)\) times their later-discounted tag mass; Shortener kills a live group of greatest such price. Preempting \(g\) unfreezes extra price \(b_g\lambda_g\) times its mass. The combined resource bound makes the preceding greedy deletion pay for all unfreezings. Band inequalities telescope as before; the two-opening and touched-cone costs are unchanged. This strictly strengthens the finite bias-stratified descendant strategy; it is not by itself a new numerical exponent.
+
+**First check:** 15,174 exact resource cells on integer atom-mass profiles (budget 20, up to eight atoms); zero violations.
