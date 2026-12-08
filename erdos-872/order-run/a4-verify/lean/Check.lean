@@ -13,3 +13,4 @@ import OrderAudit
 #print axioms OrderAudit.Roots.cutoff
 #print axioms OrderAudit.PrimePhase.aggregate
 #print axioms OrderAudit.PrimePhase.restart
+#print axioms OrderAudit.Weighted.restart_sifted

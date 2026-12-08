@@ -14,7 +14,7 @@ lines = src.decode().splitlines()
 out = here / "lean" / "OrderAudit"
 
 
-def replay(name, lo, hi, imported):
+def replay(name, lo, hi, imported, local=False):
     rendered = [
         *lines[:15],
         f"import {imported}",
@@ -26,7 +26,7 @@ def replay(name, lo, hi, imported):
         "noncomputable section",
         "namespace OrderAudit.Weighted",
         "open Erdos872 Erdos872.PartsIDisproof Filter Finset",
-        "variable {N : ℕ} {M : ℝ} {W : ℕ → ℕ}",
+        "variable {N : ℕ} {M : ℝ} {W : ℕ → ℕ} {G : ℕ → Finset ℕ} {J : ℕ → ℕ}",
         "",
     ]
     for i in range(lo, hi+1):
@@ -42,11 +42,23 @@ def replay(name, lo, hi, imported):
         line = line.replace("N / r", "W r").replace("ACTUAL/", "N / ")
         for fn in ("maxW", "potShort", "potProl", "potOpen"):
             line = line.replace(f"{fn} N ", f"{fn} W ")
+        if local:
+            line = line.replace("PostInv N b", "LocalInv G N b")
+            line = line.replace("structure PostInv (N b", "structure LocalInv (G : ℕ → Finset ℕ) (N b")
+            line = line.replace("lemma PostInv.of_isSubDownset", "lemma LocalInv.of_isSubDownset")
+            line = line.replace("sweep_post_opening {N b : ℕ} (hb : 1 ≤ b)", "sweep_from_sources {N b : ℕ}")
+            if i == 2761:
+                line = line.replace("(Finset.Icc 1 (W r))", "(G r)")
+            if i == 2789:
+                rendered += ["    (cert : ∀ r ∈ R, SWin (G r) (.openP 2) (J r))"]
+            line = line.replace("V (b + 1) (N / r)", "J r").replace("V (b + 1) (N / r₀)", "J r₀")
+            if i == 3213:
+                line = "            (cert r₀ hr₀R).of_isSubDownset (inv'.hU_down r₀ hr₀U)"
         rendered.append(line)
     rendered += ["", "end OrderAudit.Weighted", "end", ""]
     (out / (name + ".lean")).write_text("\n".join(rendered))
 
 
 replay("WeightedCore", 2681, 2752, "FormalConjectures.ErdosProblems.«872»")
-replay("WeightedPlay", 2782, 3330, "OrderAudit.WeightedCore")
+replay("WeightedLocal", 2754, 3330, "OrderAudit.WeightedCore", local=True)
 replay("WeightedOpen", 3373, 3598, "OrderAudit.WeightedPlay")

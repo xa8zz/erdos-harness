@@ -22,7 +22,7 @@ Regenerate with `python3 regen_weighted.py`. The actual local board
 noncomputable section
 namespace OrderAudit.Weighted
 open Erdos872 Erdos872.PartsIDisproof Filter Finset
-variable {N : ℕ} {M : ℝ} {W : ℕ → ℕ}
+variable {N : ℕ} {M : ℝ} {W : ℕ → ℕ} {G : ℕ → Finset ℕ} {J : ℕ → ℕ}
 
 /-- Maximum cone weight `W r` over `U`. -/
 def maxW (W : ℕ → ℕ) (U : Finset ℕ) : ℕ :=

@@ -22,7 +22,7 @@ Regenerate with `python3 regen_weighted.py`. The actual local board
 noncomputable section
 namespace OrderAudit.Weighted
 open Erdos872 Erdos872.PartsIDisproof Filter Finset
-variable {N : ℕ} {M : ℝ} {W : ℕ → ℕ}
+variable {N : ℕ} {M : ℝ} {W : ℕ → ℕ} {G : ℕ → Finset ℕ} {J : ℕ → ℕ}
 
 /-- Induction on `rem ≤ b` handling Prolonger's opening phase. -/
 lemma sweep_opening {N b : ℕ} (hb : 1 ≤ b) {R : Finset ℕ}
