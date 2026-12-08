@@ -10,5 +10,10 @@ import OrderAudit.Roots
 import OrderAudit.PrimePhase
 import OrderAudit.RootBijection
 import OrderAudit.BandDraft
+import OrderAudit.MajorityCost
+import OrderAudit.TaggedBatches
+import OrderAudit.BothStarts
+import OrderAudit.Matrix545
+import OrderAudit.Matrix550
 
 /-! Finite upper and lower certificates for the official Erdős 872 game. -/

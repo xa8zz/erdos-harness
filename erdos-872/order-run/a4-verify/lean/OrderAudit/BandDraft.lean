@@ -64,4 +64,46 @@ theorem coupon_prehit {s : ℕ} {g : T → P} {w : T → ℝ} (hw : ∀ t, 0 ≤
     {E : Finset T} {a : ℝ} (play : Play s g w E a) (pre : ℝ) :
     (s+1 : ℝ)*(pre+a) ≤ s*(mass w E+pre)+pre := by linarith [coupon hw play]
 
+/-- Varying-cost biased groups. `w` is the unprotected discounted price;
+preemption of a group unfreezes value `(1 + b p)*w`. -/
+inductive VarPlay (g : T → P) (w : T → ℝ) (b : P → ℝ) : Finset T → ℝ → Prop
+  | stop : VarPlay g w b ∅ 0
+  | discard {E E' : Finset T} {a : ℝ} : E' ⊆ E → VarPlay g w b E' a → VarPlay g w b E a
+  | round {E C E' : Finset T} {a : ℝ} (q : P) (H : Finset P) :
+      (∀ p, group g w E p ≤ group g w E q) → (∑ p ∈ H, b p) ≤ 1 → q ∉ H →
+      C ⊆ E.filter (g · ∈ H) → E' ⊆ E.filter (fun t => g t ≠ q ∧ g t ∉ H) →
+      VarPlay g w b E' a → VarPlay g w b E (mass (fun t => (1+b (g t))*w t) C + a)
+
+theorem variable_coupon {g : T → P} {w : T → ℝ} {b : P → ℝ} (hw : ∀ t, 0 ≤ w t)
+    (hb : ∀ p, 0 ≤ b p) {E : Finset T} {a : ℝ} (play : VarPlay g w b E a) :
+    a ≤ mass w E := by
+  classical
+  induction play with
+  | stop => simp [mass]
+  | discard sub _ ih => exact ih.trans (mono hw sub)
+  | @round E C E' a q H biggest budget outside captured remain _ ih =>
+    have gp : 0 ≤ group g w E q := Finset.sum_nonneg (fun t _ => hw t)
+    have increase : mass (fun t => b (g t)*w t) C ≤ group g w E q := by
+      refine (mono (fun t => mul_nonneg (hb (g t)) (hw t)) captured).trans ?_
+      calc
+        _ = ∑ p ∈ H, b p * group g w E p := by
+          simp only [mass, group, Finset.sum_filter, Finset.mul_sum,
+            Finset.sum_comm (s := H) (t := E)]
+          apply Finset.sum_congr rfl
+          intro t _
+          simp [mul_ite]
+        _ ≤ ∑ p ∈ H, b p * group g w E q := Finset.sum_le_sum fun p _ =>
+          mul_le_mul_of_nonneg_left (biggest p) (hb p)
+        _ ≤ _ := by rw [← Finset.sum_mul]; simpa using mul_le_mul_of_nonneg_right budget gp
+    have hsplit : group g w E q + mass w (E.filter (g · ∈ H)) +
+        mass w (E.filter (fun t => g t ≠ q ∧ g t ∉ H)) = mass w E := by
+      simp only [group, mass, Finset.sum_filter, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl (fun t _ => by by_cases ht : g t=q <;> by_cases hp : g t ∈ H <;> simp_all)
+    have hpart : group g w E q + mass w C + mass w E' ≤ mass w E := by
+      rw [← hsplit]
+      exact add_le_add (add_le_add_right (mono hw captured) _) (mono hw remain)
+    have he : mass (fun t => (1+b (g t))*w t) C = mass w C + mass (fun t => b (g t)*w t) C := by
+      simp [mass, add_mul, Finset.sum_add_distrib]
+    linarith
+
 end OrderAudit.BandDraft
