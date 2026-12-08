@@ -35,6 +35,22 @@ def convolutions():
     return checks
 
 
+def pending():
+    checks=0
+    for w,e in product(range(1,12),range(12)):
+        for shared,far,senior,win in product((0,1),repeat=4):
+            positive=F(21,29) if far else F(12,13)
+            expense=(F(23,29) if far else positive) if shared and not senior else F(1)
+            assert e*expense/(w*positive)>=F(e,w)
+            if win and senior:
+                assert (w-e)-(positive*w-e)==(1-positive)*w
+            if not win:
+                assert -(positive*w-expense*e)>=-positive*w
+            checks+=1
+    return checks
+
+
 if __name__=="__main__":
     print(signed(),"exact signed and tag-product comparisons")
     print(convolutions(),"exact log-convolution polynomial recursions")
+    print(pending(),"maturity-ratio and refund comparisons")

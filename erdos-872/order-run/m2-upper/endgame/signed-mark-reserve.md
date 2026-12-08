@@ -4,6 +4,13 @@ The following is a local accounting lemma and a stationary tail bound.
 They do not assert a new true critical point; the modified end caps
 must still be proved for a complete physical menu.
 
+The [all-negative audit](precharged-signed-end-cap.md) identifies a
+prefix-ratio obstruction in the coarse mixed-low cap despite the
+small mean-log tail below. The [maturity split](maturity-split-signed-cap.md)
+instead keeps proper-prefix prices on *unincurred* forecasts and
+fully reserves only actual or senior debits; it preserves the old
+cap on the stated original clock.
+
 At an ordinary pending marked predicate of proposed matched survival
 \(\beta=b/(b+1)\), split the book **before summing by slot** into
 nonnegative future gross \(w\) and nonnegative future liability \(e\).
