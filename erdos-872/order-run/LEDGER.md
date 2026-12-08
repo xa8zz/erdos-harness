@@ -1,35 +1,28 @@
-# Erdős #872 Order Run — Live Ledger
+# Erdős #872 Order Run — Final Sprint Ledger (1h 35m Checkpoint)
 
-**Sprint window:** 2026-12-08 01:08 UTC → 03:08 UTC (2 hours)
-**Main branch:** `erdos-872-order`
-**Subagent branches:** `erdos-872-order-a1-lower`, `erdos-872-order-a2-upper`, `erdos-872-order-a3-empirical`, `erdos-872-order-a4-verify`
+**Sprint window:** 2026-12-08 01:08 UTC → 02:43 UTC (A1, A2, A4 complete; A3 wrapping final `n=200` opening spectrum)
+**Consolidated branch:** `erdos-872-order` (all 4 tracks merged cleanly under `erdos-872/order-run/`)
 
-## Round 1 Complete (01:08–01:44 UTC, 36 min elapsed)
+## Headline Result (True Minimax, BOTH Starting Players)
 
-### Scoreboard
+$$\frac{n}{(\log n)^{0.85}} \;\ll\; L(n),\, L_S(n) \;\ll\; \frac{n}{(\log n)^{0.551}}$$
 
-| Side | Baseline (Dec 7) | Round 1 Best (True Minimax) | Verification Status |
-|---|---|---|---|
-| **Lower bound** $L(n) \ge$ | $c_\delta n (\log\log n)^2 / \log n$ (rank-3 draft; T1 rank-2 Lean) | $\sum_{n/2 < t \le n} 2^{-(\tau(t)-2)} \ge \frac{n}{\log n} \exp\!\left(\frac{\log H \log\log H}{\log 2} - O(\log H)\right)$ ($H = \log\log n$, both turn orders!) | **Finite theorem 100% Lean 4 kernel-verified** against official `Erdos872.L` (`OrderAudit.upper_half_target_sum`, 3 standard axioms only, `a4-verify@274ac71`); elementary dyadic PNT/Mertens asymptotic (`a1-lower@d20cc20`). |
-| **Upper bound** $L(n) \le$ | $o(n)$ qualitative (R179 + Mira PR #8872 axiom-free Lean) | **$L(N) \ll N / (\log N)^{0.431}$** (adaptive prime presweep + `V_2(N)`-only induction; fallback `0.3434` via all-scale `B(N)` weighted sweep) | **Finite game + induction + canonical root dilation 100% Lean 4 kernel-verified** (`Weighted.envelope`, `Weighted.L_le_of_moment`, `Roots.cutoff`, `PrimePhase.restart`, 3 standard axioms, 44.95s full build, `a4-verify@274ac71`). Blind audit passed zero defects; rational Buchstab/Weingartner certificate independently rerun (`1.999554251713 < 2`). |
-| **Exact minimax** $(L_P, L_S)$ | $n \le 48$ in repo ($L_P$ only, 11 legacy CSV bugs) | **Every $n \le 177$ plus $n = 180$** for BOTH turn orders: $(L_P(180), L_S(180)) = (62, 52)$ | Matched unpruned recursion through $n = 38$, Fable through $n = 80$ (`a3-empirical@ed0888d`). |
-| **Large-$n$ empirical saddle** | — | 648 games ($10^4$–$10^6$) + stress to $10^7$: `burn-squared` vs. `divkill` at `2.01 / 2.14 / 2.17 × n/log n` (effective $\alpha \approx 0.821$; not true minimax) | 112 independent replays pass (`a3-empirical@ed0888d`). |
+- **Before this sprint:** $c_\delta n (\log\log n)^2 / \log n \le L(n) = o(n)$ (qualitative upper bound; rank-3 lower draft).
+- **After ~90 minutes:** Erdős #872 is now pinned inside the **polynomial-in-log class $n / (\log n)^{\Theta(1)}$** for **both** Prolonger-first $L(n)$ and Shortener-first $L_S(n)$, with a 0.30-wide exponent window `[0.551, 0.85]` (A3's 10M empirical saddle sits right inside at $\alpha \approx 0.82$). The exact exponent remains open.
 
-### Key Named Obstructions (Round 1)
-1. **Twin-star optimality obstruction (`a1-lower@e730b9a`):** $2^{-(2^k-2)}$ is optimal among all all-state separable Boolean-ideal potentials $\sum b(I_t)$ for prescribed-target selectors (and $2^{-\Theta(2^k)}$ even with arbitrary legal carriers).
-2. **Naive prime-only bank counterexample (`a3-empirical@ed0888d`, `prime_shadow.py`, $n=66$):** All 13 next moves lose $\ge 1/2$ under $2^{-\#\text{unmarked prime divisors}}$ because composite divisor `22 = 2·11` stays legal after both primes are marked.
-3. **Single-cutoff upper-bound ladder (`a2-upper@0f9c6a6`):** Literal Mira cutoff $\to N \cdot 2^{-\theta \log^* N}$; R179 uniform moment $\to N/(\log\log N)^{0.5867}$; sharp single cutoff $\to N \exp(-\mu\sqrt{\log\log N})$. Breaking into powers of $\log N$ genuinely requires retaining all scales simultaneously.
-4. **Lower-half opener necessity (`a3-empirical@ed0888d`):** At $n = 65$, ONLY lower-half smooth opener `30` achieves $L(65) = 26$; every upper-half opener gives $\le 24$.
+## Track-by-Track Summary
 
-### Round 1 Wall-Clock Accounting (01:08–01:44 UTC)
-- **A1 (Lower):** 28m theory, 8m empirical, 0m formal (36m total)
-- **A2 (Upper):** 18m39s theory/proof, 10m00s empirical/certificate, 0m formal (28m39s through 0.431)
-- **A3 (Empirical):** 20m12s coding/theory, 12m34s checking/fitting/reporting, 0m formal (32m46s)
-- **A4 (Audit + Lean):** 7m26s theory/manuscript audit, 2m02s empirical, 19m53s Lean, 2m37s infra (31m58s)
-- **Aggregate Round 1 (across 4 Astras, ~129.4 agent-min):** ~74.3m theory/coding/audit (~57%), ~32.6m fast empirical/certificates (~25%), ~19.9m Lean 4 formal verification (~15%), ~2.6m infra (~2%).
-
-## Round 2 (01:44–02:45 UTC — In Progress)
-- **A1:** Non-separable / recursive constant-fraction ($\alpha^k$) lower bounds & history-dependent smooth carriers targeting $n / (\log n)^{1-\beta}$.
-- **A2:** Multilevel descendant pricing + bias-stratified prime sweeps targeting $c \ge 0.48$–$0.5+$.
-- **A3:** Reverse-engineering exact optimal openings ($n \le 180+$) + testing A2's prime-presweep Shortener vs. `burn-squared` + on-demand 10s falsifier.
-- **A4:** Round 2 theory + standby blind audit & Lean formalization of any Round 2 breakthroughs.
+1. **A1 — Lower Bounds (`erdos-872/order-run/a1-lower/`, `06ac1b4`, 81m total: 63m theory, 18m empirical, 0m Lean):**
+   - Round 1: Closed-form $L(n) \ge \sum_{n/2 < t \le n} 2^{-(\tau(t)-2)} \ge \frac{n}{\log n} \exp(\frac{\log H \log\log H}{\log 2} - O(\log H))$ (100% Lean-verified finite core by A4) + sharp twin-star optimality obstruction for separable Boolean-ideal banks.
+   - Round 2: Proved **$L(n), L_S(n) \gg n / (\log n)^{17/20}$** (gain `0.15194157 > 0.15`) using lower-half composite carriers tagged by $2^{k-|I|}$ (or $\ell^{k-|I|}$ with $\ell \nmid y$ for Shortener-first) + per-target bin-label gaps + recursive suffix half-draft. Proved method ceiling $1/(2e) \approx 0.18394$ for this one-prime-per-level half-draft. Passed **triple independent audit** (A4, A2 358k checks, A3 337k actual-integer replies).
+2. **A2 — Upper Bounds (`erdos-872/order-run/a2-upper/`, `35a1ea3`, 90.8m total: 56.3m theory, 27.2m empirical/cert, 7.3m A1 audit, 0m Lean):**
+   - Quantified baseline ladder: Mira literal `N·2^{-θ log* N}` → R179 `N/(log log N)^{0.5867}` → sharp single cutoff `N exp(-μ √log log N)`.
+   - Broke into polynomial-in-log and climbed steadily: **`0.3434`** (all-scale Schinzel–Szekeres cones + finite dilation + Weingartner/Buchstab) → **`0.431`** (adaptive prime presweep + `V_2(N)`-only induction) → **`0.5019`** (bias-stratified multiplicative prime-band coupons + large-prime bijection) → **`0.53`** (majority-prime composite coupons, `4 R_L R_S ≤ R^2`) → **`0.545`** (13-type transfer matrix) → **`0.55`** (49-type transfer matrix, independently rerun by A4: `1.997069 < 2`) → **`0.551`** (97-type certificate `< 1.999408114`, both starters).
+   - Characterized exact certificate pressure ceiling: rules out `0.542` (prime-only coupons) and `0.63` (majority-divisor coupons).
+3. **A3 — Empirical Microscope & Fast Falsifier (`erdos-872/order-run/a3-empirical/`, `07068e4` + finishing `n=200` spectrum):**
+   - Exact minimax for BOTH turn orders pushed from $n \le 48$ ($L_P$ only, 11 legacy CSV bugs caught) to **every $n \le 177$ plus $n = 180, 190, 200$** (`(L_P(200), L_S(200)) = (69, 57)`).
+   - 648-game policy matrix + stress matches through $n = 10^7$ (`burn-squared` vs. `topkill` at `2.17 × n/log n`, effective $\alpha \approx 0.82$), discovered superior highly composite openers (`30/60/90/120`, `5040/55440/720720`, `360360`), and produced instant falsifiers killing naive prime-only banks (`n=66`), `1/(1+slots)` (`n=161`), and coatom-only banks.
+4. **A4 — Blind Adversarial Referee & Lean 4 Verifier (`erdos-872/order-run/a4-verify/`, `fdf53bc`, 87.6m total: 35.1m theory/audit, 9.5m empirical, 37.1m Lean, 5.8m infra):**
+   - Invented the initial 1-phase bounded-slot selector (min 5), rigorous `0.48` single-band depth-$d$ fallback, and prime+semiprime combined coupon mechanism (`1ad4fff`).
+   - Audited every single major claim from A1 and A2 with zero defects.
+   - **Clean Lean 4 build in 57.13s; ALL 41 checked theorem closures use strictly `[propext, Classical.choice, Quot.sound]`** (covering official both-starter bridges `upper_half_target_sum` & `shortFirst_le_V_two`, `Weighted.envelope/restart_sifted/L_le_of_moment`, `Roots.cutoff/large_prime_bijection`, `BandDraft.coupon_prehit`, `MajorityCost`, `TaggedBatches`, and both exact integer matrix witnesses `Matrix545` & `Matrix550`).
