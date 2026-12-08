@@ -12,6 +12,11 @@ def ceil_power(x, p, q, scale=1000000):
         return F()
     goal = x.numerator**p * scale**q
     den = x.denominator**p
+    if q>32:
+        n=int(scale*float(x)**(p/q))
+        for hi in (n+1,n,n+2):
+            if hi>0 and (hi-1)**q*den<goal<=hi**q*den:
+                return F(hi,scale)
     lo, hi = 0, scale
     while hi**q*den < goal:
         hi *= 2
