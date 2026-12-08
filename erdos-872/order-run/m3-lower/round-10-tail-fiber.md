@@ -152,3 +152,45 @@ weaker bridge on those exceptional macros must pay its actual
 log/debt cost; the unrestricted estimate cannot silently be
 used there. The exact finite allocation sanity check is
 `python3 -B check_tail_fiber.py`.
+
+## Simultaneous nested cuts for an as-yet unrecognized later marker
+
+Order the footprint axes from largest to smallest. At any chosen
+list of cuts \(j\), the fiber \(F_j\) fixes its first \(j\)
+coordinates; include \(F_0\) as the whole type. For a struck
+vertex take its deepest listed fiber \(F_J\), which still has
+at least one variable coordinate. In order of increasing \(j\),
+try a fresh allowed \(b_{>j}\)-suffix box inside \(F_j\)
+touching \(F_J\), always within the same frozen ordinary
+price class. Stop at the first success \(k\); if all fail,
+take a singleton in \(F_J\). Designate **one** fresh corner
+of this response in \(F_J\) as its anchor.
+
+For every \(j\ge k\) the successful box owns \(b_{>j}\)
+corners in the required \(F_j\), since it contains the fixed
+axes of the struck deepest fiber. For each fixed \(F_j\)
+where a response instead underpaid, its one distinguished
+anchor is a record of a failed search for a \(b_{>j}\)-box
+inside \(F_j\) touching that response's deepest fiber. If
+the set of such anchors were dense, the settled all-subset
+test inside \(F_j\) would give an unblocked full suffix box
+of these anchors. At its **first** anchor the entire box was
+available and touched that anchor's deepest fiber. Contradiction.
+It is essential here to count failed **responses** via one
+anchor each; an arbitrary other corner of the response need
+not have been in the same deepest fiber.
+
+This proves the signed full-type and raw suffix claims at
+all listed cuts together. At most one last hit per deepest
+fiber/price class is unmatched, a fraction at most
+\(O(1/m_{\rm last})\) of a coarser nominal fiber before the
+fixed bucket count. Earlier holes are still separate. This
+needs the suffix-signature all-subset reserve for each listed
+cut and the actual one-ordinary-hit router. One can prescribe
+only cuts at, say, a factor-100 adjacent-log gap. Unpinned
+ternary donor projections then have no internal cut
+(\(37/4<100\)) and retain their unconstrained cheaper Maker
+anchor, while extremely small true tails and incoming shield
+gaps do supply the desired split. This observation is not by
+itself a bound on the external mixed history of an artificial
+nontransversal donor face.
