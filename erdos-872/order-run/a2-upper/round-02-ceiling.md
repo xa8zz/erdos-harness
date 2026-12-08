@@ -3,7 +3,7 @@
 **Obstruction, not a game lower bound.** Even with perfect arithmetic
 integration and arbitrarily deep terminal repricing, the specified
 prime-only coupons cannot certify exponent \(0.542\). The specified
-majority-divisor extension cannot certify \(0.645\). This does *not*
+majority-divisor extension cannot certify \(0.63\). This does *not*
 constrain other Shortener strategies, sharper structural game arguments,
 different per-target costs, or the true exponent.
 
@@ -75,5 +75,32 @@ total coupon product below a prime parent is at least
 \]
 This exceeds 2 at \(c=.645\) already on replacing the exponential by
 its degree-ten Taylor polynomial with all positive terms.
-`python3 coupon_ceiling.py` verifies both inequalities. Exact numerical
-roots of the two pressures are not claimed.
+
+**Three-rank improvement to \(0.63\).** Keep prime, semiprime and
+rank-three paths, not just prime chains. For prime parents with \(u\le1/k\)
+improve \(A\) in the last integral to \((k+1)\log(1+1/k)\). For a
+semiprime parent of top factor sizes \(a,b\), no affordable subset contains
+both, since \(a+b>1/2\). All remaining factors total at most \(u\).
+For each top \(x\), the sum of composite costs with that single top prime
+and a nonempty subset of tail factors is at most
+\(4x\sum_{j\ge1}u^j=4xu/(1-u)\). Adding over the top factors gives
+\(4u\). Together with pure-tail composite costs the sum is at most
+\(-4\log(1-u)\). Thus the price is at least
+\(\lambda(a)\lambda(b)e^{-Au}(1-u)^4\). The same reasoning for rank three
+\(a\ge b\ge t>u\) has at most one extra top pair \(b,t\) (since
+\(a+t>b+u\), \(a+t>1/2\)); all products using both \(b,t\) and \(j\)
+extra tail factors cost in total at most
+\[
+ 4bt\sum_{j\ge0}(j+1)u^j=4bt/(1-u)^2 .
+\]
+This adds a factor \(\lambda(t)\) for the third prime and an exponential
+of minus this possible pair cost. The lower bounds depend on the
+current root alone, so summing over all paths using these three types
+multiplies their one-step lower masses. At \(c=.63\),
+`python3 coupon_ceiling.py` gives rigorous contributions at least
+\(1.9159134969,\ 0.0672213444,\ 0.0449336408\) respectively; their
+sum is \(>2.02806848>2\). The prime integral uses positive exponential
+Taylor terms with caps \(k\) on four intervals. The other ranks use
+wholly valid Darboux boxes, omitting all ambiguous boxes and using even
+the linear lower bound \(e^{-x}\ge1-x\) on the possible extra pair.
+Exact numerical roots of the two pressures are not claimed.

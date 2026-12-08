@@ -101,7 +101,7 @@ uniform errors in the induction \(V_2(N)\le Cw_c(N)\).
 
 ## Limiting block arithmetic
 
-Under the normalized undiscouted depth-\(d\) measure \(w_c(q_t)/w_c(N)\),
+Under the normalized undiscounted depth-\(d\) measure \(w_c(q_t)/w_c(N)\),
 the elementary one-step quotient ratio \(u=\log(2q_r)/\log(2n)\) has
 the weighted limiting distribution from Round 1, of total mass \(M(c)\).
 The limiting coordinates at successive depths factor as a product of

@@ -2,7 +2,7 @@
 
 **Result (true minimax).** The same fixed-depth divisor-coupon policy gives
 \[
-                  L(N)\ll N/(\log(2N))^{0.55}.
+                  L(N)\ll N/(\log(2N))^{0.551}.
 \]
 The numerical test is an entrywise rigorous nonnegative matrix bound;
 neither the strategy nor the conclusion assumes a random opponent.
@@ -124,4 +124,29 @@ At \(c=.55\), lower savings are \(0.0311892215251\) and
 remaining unconditioned composite mass is at most \(0.367254874237\).
 Even *before* the extra optional pairings with \(a\), the 49-type
 certificate gives maximum ratio \(<1.998906\). The stronger entries
-cannot increase the true transfer multiplier.
+cannot increase the true transfer multiplier; rerunning with both gives
+the directly certified maximum ratio \(1.997069139689\), rounded at the
+last digit.
+
+One finer run, without any change to the inequalities, certifies
+**\(c=0.551\)**:
+
+```
+python3 transfer_certificate.py .551 --rich-prefix --prefix-grid 4800 --cap-grid 48000 --grid 4608 --bins 96
+```
+
+The rank-three/higher-rank prefix savings are at least
+\(0.0315022979858\) and \(0.1916916440062\), leaving unconditioned
+composite mass at most \(0.366775786314\). The 97-type witness gives
+maximum ratio \(<1.999408114<2\). A coarser 61-type enclosure at the
+same exponent gave \(2.0015282\); that was inconclusive, not a refutation.
+
+**Either starting order.** The robust \(V_2(N)\) bound is enough for
+Shortener-first as well. Shortener plays 2 on her first ordinary turn;
+interpret this and the following ordinary Prolonger move as the robust
+Prolonger's two consecutive opening selections on \([N]\), with no
+erasures. The next turn in both games is Shortener's, and vertex 1
+has already been blocked. Thus the same robust policy bounds all
+remaining play; both first selections were counted. Prolonger-first is
+the usual embedding with one opening selection. In particular both
+ordinary lengths satisfy the displayed asymptotic upper bound.

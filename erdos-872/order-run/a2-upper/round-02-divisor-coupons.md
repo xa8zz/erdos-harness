@@ -65,7 +65,9 @@ a majority tie). For fixed \(\alpha\), each list length is \(\le1/\alpha\).
 Cancel the common factors. The reciprocal-prime product measure of the
 remaining tuples converges on \([\alpha,1]^j\) to the absolutely continuous
 \(\prod_i dx_i/x_i\) by iterated Mertens. The distinct-sum equality is
-a nontrivial hyperplane, of measure zero. The raw density with a tie
+a nontrivial hyperplane, of measure zero. The same argument discards
+subsets with total size in the vanishing band \((\beta,1/2]\), using
+the affine hyperplane \(\sum_{i\in S}x_i=1/2\). The raw density with a tie
 within the mesh thus tends to zero as the mesh tends to zero, uniformly
 in the required limsup in \(N\). Hölder and the block lemma handle its
 normalized price. This is only used for terminal tags, **not** to exclude
