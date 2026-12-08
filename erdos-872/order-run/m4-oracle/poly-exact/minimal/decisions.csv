@@ -1,0 +1,9 @@
+degree,mode,starter,opening,threshold,at_least,nodes,tt_log2
+6,local-threshold,P,18,38,0,134462,22
+6,local-threshold,P,42,31,0,167,22
+6,local-threshold,P,63,31,0,167,22
+6,local-threshold,P,126,38,0,57858,22
+7,threshold,P,0,90,0,176017885,23
+7,threshold,P,0,92,0,93358405,23
+7,threshold,S,0,52,1,50654,21
+7,threshold,S,2,53,0,23612,21
