@@ -29,6 +29,17 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
             if m**d<target:l=m
             else:r=m
         return r
+    tail=[inflate(v) for v in new]
+    if local and "tail" in direct:
+        ranks=("exact5","exact6","exact7","at_least8")
+        tighter=direct["tail"]
+        assert set(tighter)<=set(ranks[:3])
+        assert all(len(row)==6 and all(isinstance(x,int) and x>=0 for x in row) for row in tighter.values())
+        for i in range(6):
+            total=0
+            for rank in ranks:
+                v=inflate(t[rank][i]);total+=min(v,tighter[rank][i]) if rank in tighter else v
+            tail[i]=min(tail[i],total)
     def iv(d,n):return [F(j,d) for j in range(n+1)]
     def hit(l,h,cuts):return tuple(j for j,(x,y) in enumerate(zip(cuts,cuts[1:])) if l<y and x<h)
     def yprofile(z):
@@ -51,8 +62,9 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
         return list(xs),labels
     for j in [k[0] for k in types]+list(range(6)):fy[len(fy)]=[-1,0,0,j,j]
     for j in range(6):tz[len(tz)]=[-1,0,0,j,j]
-    ys,yi=listprofiles(fy,lambda z:(yprofile(z),ycodes(z) if local else ()))
-    zs,zi=listprofiles(tz,lambda z:(zprofile(z),zcodes(z) if local else ()))
+    ref=direct.get("refine",1) if local else 1
+    ys,yi=listprofiles(fy,lambda z:(yprofile(z),ycodes(z,ref) if local else ()))
+    zs,zi=listprofiles(tz,lambda z:(zprofile(z),zcodes(z,ref) if local else ()))
     print(-len(ys) if types else len(ys),len(zs),file=out)
     if types:
         print(len(types),file=out)
@@ -78,8 +90,10 @@ def emit(out,fy,tz,chart,c,maximum,local=None):
             for i,rr in enumerate(b["composite_rows"]):
                 v=max(rr[j] for j in ids)
                 if fi:v=min(v,max(f["upper"][i][j] for j in fi))
-                v=inflate(new[i] if maximum==4 else v-old[i]+new[i])
-                if local and not types:v=min(v,inflate(new[i])+ds[i])
+                r34=0 if maximum==4 else v-old[i]
+                assert r34>=0
+                v=min(inflate(r34+new[i]),inflate(r34)+tail[i])
+                if local and not types:v=min(v,tail[i]+ds[i])
                 vals.append(v)
-            print(*vals,*(ds+[inflate(v) for v in new] if types else []),file=out)
+            print(*vals,*(ds+tail if types else []),file=out)
     return len(types)

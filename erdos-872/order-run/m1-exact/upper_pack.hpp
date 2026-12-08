@@ -96,3 +96,25 @@ struct Unseen{
         return w;
     }
 };
+
+U complete_high_neighbor(const H&h,const H&y){
+    U w=S,z=U(W(h.u)*y.u/Q);Unseen un(y,h.u,y.r==1);
+    for(int a=0;a<(1<<h.r)-1;a++){
+        U inv=0,c0=0,single=S;
+        for(int b=0;b<(1<<y.r);b++){
+            Opt opt;opt.insert(h,a,Q);opt.insert(y,b,h.u);opt.order();
+            if(b){
+                U bb=opt.get(false);
+                if(!(b&(b-1))){single=cp(single,bb);if(bb<MAX)inv+=up(S,bb);}else w=cp(w,bb);
+            }
+            U c=opt.get(true);
+            if(!b){
+                c0=c;if(c<UINT64_MAX&&z){single=up(W(single)*c,W(c)+z);inv+=up(W(S)*z,c);}
+                w=un.extra(w,c,opt,z,true);
+            }else w=un.extra(w,c,opt,z);
+        }
+        if(c0<UINT64_MAX){U v=U(W(S)*h.u/c0);if(v>inv)single=up(W(single)*S*S,W(S)*S+W(v-inv)*single);}
+        w=up(W(w)*single,S);
+    }
+    return w;
+}

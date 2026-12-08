@@ -6,12 +6,15 @@
 #include "relative_pack.hpp"
 
 int main(int argc,char**argv){
-    if(argc<3||argc>5)return 2;
+    if(argc<3||argc>6)return 2;
     std::ifstream in(argv[1]),pf(argv[2]);int n0,np;in>>n0;pf>>np;
-    bool typed=argc>=4,relative=argc==5;std::vector<H>h,p(np),types;std::vector<Relative>rel;
+    bool typed=argc>=4,relative=argc>=5;std::vector<H>h,p(np),ax(np),types;std::vector<Relative>rel;
     std::vector<int>lo,hi,groups;std::vector<std::array<int,6>>ids;
     std::map<std::pair<int,int>,int>cls;
     for(auto&y:p)pf>>y.r>>y.a[0]>>y.a[1]>>y.u;
+    if(argc==6){std::ifstream aa(argv[5]);int n;aa>>n;assert(n==np);
+        for(auto&y:ax)aa>>y.r>>y.a[0]>>y.b[0]>>y.a[1]>>y.b[1];
+        assert(aa);}
     for(int i=0;i<n0;i++){
         H x;U c,v,ah=0,m;in>>c>>x.u>>v;
 #ifdef M1_HIGH_CENTER
@@ -70,7 +73,7 @@ int main(int argc,char**argv){
 #endif
             Relative::List l;rel[i].walk(h[i],l,0,0,1,Q);
             for(int k=0;k<np;k++){
-                U w=Relative::price(p[k],h[i].r,l);
+                U w=Relative::price(p[k],h[i].r,l,ax[k]);
                 for(int j=lo[i];j<=hi[i];j++)ss[thr][k*ns+ids[i][j]]+=W(h[i].m)*w;
             }
         }

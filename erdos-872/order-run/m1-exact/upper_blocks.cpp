@@ -78,6 +78,8 @@ int main(int argc,char**argv){
             h.v=Q-h.a[0];h.b[0]=Q-h.u;
             hx.group[typed+j]=j;f[lf+typed+j]=g[lg+typed+j]=t[lt+j]=h;
         }
+        hx.ny=ny;hx.nz=nz;hx.used.resize(nt*ny);
+        for(int i=0;i<nf;i++)hx.used[f[i].t*ny+yp[i]]=1;
     }
     constexpr U SA=10000000000;
 #ifdef M1_SHORT_UPPER_CELLS
@@ -85,14 +87,17 @@ int main(int argc,char**argv){
 #else
     constexpr U SB=1000000000;using BCell=std::uint32_t;
 #endif
-    std::vector<std::uint32_t>A(std::size_t(nf)*lf);std::vector<BCell>B(std::size_t(ng)*lg*nt);
+    int nrows=lg*nt+(ng-lg);
+    auto rowidx=[&](int i,int k){return i<lg?i*nt+k:lg*nt+(i-lg);};
+    std::vector<std::uint32_t>A(std::size_t(nf)*lf);std::vector<BCell>B(std::size_t(nrows)*lg);
 #ifdef _OPENMP
 #pragma omp parallel for firstprivate(opt) schedule(dynamic)
 #endif
     for(int i=0;i<nf;i++)for(int j=0;j<lf;j++){
         auto&h=f[j];auto&y=f[i];U w=S;int yr=y.r<=2||i>=lf?y.r:1;
         U remains=U(W(h.u)*(y.r<=2||i>=lf?y.u:Q/2)/Q);
-        for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++){
+        if(tail==5&&i>=lf)w=complete_high_neighbor(h,y);
+        else for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++){
             opt.n=0;opt.insert(h,a,Q);opt.insert(y,b,h.u);opt.order();
             if(b){
                 U bb=opt.get(false);
@@ -112,15 +117,16 @@ int main(int argc,char**argv){
         for(std::size_t j=0;j<hx.atom.size();j++)hx.atom[j]=up(W(hx.atom[j])*mellin[lf+j%hx.nh],S);
     }
 #ifdef _OPENMP
-#pragma omp parallel for collapse(2) firstprivate(opt) schedule(dynamic)
+#pragma omp parallel for firstprivate(opt) schedule(dynamic)
 #endif
-    for(int i=0;i<ng;i++)for(int k=0;k<nt;k++)for(int j=0;j<lg;j++){
+    for(int row=0;row<nrows;row++)for(int j=0;j<lg;j++){
+        int i=row<lg*nt?row/nt:row-lg*nt+lg,k=row<lg*nt?row%nt:0;
         auto&h=g[j];auto&y=g[i];auto&z=t[k];int yr=y.r<=2||i>=lg?y.r:1,zr=z.r<=2?z.r:1;
         bool whole=i<lg&&y.r<=2;
         U sy=U(W(h.u)*(y.r<=2||i>=lg?y.u:Q/2)/Q),sz=whole?U(W(sy)*(z.r<=2?z.u:Q/2)/Q):sy,w=S;
         Unseen unseen(whole?z:y,whole?sy:h.u,whole?(k>=lt||z.r>2):(i<lg||y.r==1));
-        for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++)for(int cc=0;cc<(whole?1<<zr:1);cc++){
-            if(tail==4&&whole&&!a&&!b)continue;
+        if(tail!=5||i<lg)for(int a=0;a<(1<<h.r)-1;a++)for(int b=0;b<(1<<yr);b++)for(int cc=0;cc<(whole?1<<zr:1);cc++){
+            if(tail>=4&&whole&&!a&&!b)continue;
             opt.n=0;opt.insert(h,a,Q);opt.insert(y,b,h.u);opt.insert(z,cc,sy);opt.order();
             bool paid=tail==2||(tail==1&&!a&&!b);
             bool tightened=tail==3&&h.r==2&&a;
@@ -160,9 +166,9 @@ int main(int argc,char**argv){
             }
             w=next;
         }
-        B[(std::size_t(i)*nt+k)*lg+j]=up(w,S/SB);
+        B[std::size_t(row)*lg+j]=up(w,S/SB);
     }
-    ProductResidual pr(tail==4,f,t,lf,lg,lt);U sp=pr.use?ProductResidual::SG:1;
+    ProductResidual pr(tail>=4,f,t,lf,lg,lt);U sp=pr.use?ProductResidual::SG:1;
     std::vector<double>v(std::size_t(nf)*nt,1),vv(v.size());
     int steps=std::getenv("M1_WITNESS_STEPS")?std::atoi(std::getenv("M1_WITNESS_STEPS")):26;
     for(int it=0;it<steps;it++){
@@ -173,7 +179,7 @@ int main(int argc,char**argv){
         for(int i=0;i<nf;i++){
             auto &gr=pr.groups[pr.id[i]];std::vector<double>s(gr.g.size());
             for(int j=0;j<lf;j++)s[gr.which[j]]+=double(A[std::size_t(i)*lf+j])/SA*v[j*nt+f[i].t];
-            for(int k=0;k<nt;k++){double z=0;auto b=B.data()+(std::size_t(f[i].g)*nt+k)*lg;
+            for(int k=0;k<nt;k++){double z=0;auto b=B.data()+std::size_t(rowidx(f[i].g,k))*lg;
                 if(pr.use){auto p=pr.price.data()+std::size_t(k)*(pr.N+2);
                     for(std::size_t j=0;j<gr.g.size();j++)z+=s[j]*b[gr.g[j]]*p[gr.p[j]]/(SB*sp);
                 }else for(int j=0;j<lg;j++)z+=s[j]*(double(b[j])/SB);
@@ -192,7 +198,7 @@ int main(int argc,char**argv){
         auto&gr=pr.groups[pr.id[i]];std::vector<W>ss(gr.g.size());
         for(int j=0;j<lf;j++)ss[gr.which[j]]+=W(A[std::size_t(i)*lf+j])*h[j*nt+f[i].t];
         for(int k=0;k<nt;k++){
-            W q=0;auto b=B.data()+(std::size_t(f[i].g)*nt+k)*lg;
+            W q=0;auto b=B.data()+std::size_t(rowidx(f[i].g,k))*lg;
             if(pr.use){auto p=pr.price.data()+std::size_t(k)*(pr.N+2);
                 for(std::size_t j=0;j<gr.g.size();j++)q+=ss[j]*b[gr.g[j]]*p[gr.p[j]];
             }else for(int j=0;j<lg;j++)q+=ss[j]*b[j];

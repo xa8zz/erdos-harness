@@ -47,6 +47,10 @@ int main(int argc,char**argv){
         for(int k=1;k<r-1;k++)mass=up(W(mass)*g[up(W(th[k])*d,Q)],V);
         mass=up(W(mass)*(MS/V),sub);
         int cat=256+(r-3)*32+(8*a.j[r-1]/nz)*4+(2*a.j[r-2]/a.n[r-2])*2+(2*a.j[r-3]/a.n[r-3]);
+        if(std::getenv("M1_HIGH_FINE_SHAPES")){
+            cat=r*100000+(16*a.j[r-1]/nz)*32+(4*a.j[r-2]/a.n[r-2])*8+(4*a.j[r-3]/a.n[r-3])*2;
+            if(r==4)cat+=2*a.j[0]/a.n[0];
+        }
         std::cout<<cat<<" "<<ul<<" "<<uh;
         for(int k=0;k<4;k++)std::cout<<" "<<lo[k]<<" "<<hi[k];
         std::cout<<" "<<mass;

@@ -12,7 +12,7 @@ def build(inp,dst,maximum,grids,chart=None):
         if r==3:return (r,*(idx(x,n) for x,n in zip(args,d[3:6])))
         return (r,*(idx(x,n) for x,n in zip(args,d[6:10])))
     fs={};gs={};ts={};out=[];fy={};tz={};pw=float(getenv("M1_UPPER_PRIME_POWER",1/3))
-    tail=int(getenv("M1_FINE_TAIL_SINGLETON","0"));assert tail in (0,1,2,3,4)
+    tail=int(getenv("M1_FINE_TAIL_SINGLETON","0"));assert tail in (0,1,2,3,4,5)
     drow=0;Q=10**9
     dg,da=map(int,getenv("M1_DIMER_GEOMETRY","1024,32").split(","))
     def slack(z,num):
