@@ -128,7 +128,7 @@ The exact comparison \(21^7R^{23993}<2^{24000}\) passes. The normalized slack, m
 
 ### Unrestricted ideal clone pressure
 
-**Standard signs reproduced.** The 7,077,888-cell banked chart rebuilt byte-for-byte, including its rank-5/6/7 caps. The 31,565/5,188/646-state transfer gave \(1999911484/10^9<2\) at `.601`. The tagged cost matrices for both positive laws regenerated without loading recorded costs. The upper transfer and the chart producer ran separately; the input equivalence is established by a full byte comparison, not by silently assuming a precomputed chart. The three historical M2 inputs also match the separately regenerated ones above.
+**Standard signs reproduced.** See [M1_AUDIT.md](M1_AUDIT.md) for the full argument and measurements. The 7,077,888-cell banked chart rebuilt byte-for-byte, including its rank-5/6/7 caps. The 31,565/5,188/646-state transfer gave \(1999911484/10^9<2\) at `.601`. The tagged cost matrices for both positive laws regenerated without loading recorded costs. The upper transfer and the chart producer ran separately; the input equivalence is established by a full byte comparison, not by silently assuming a precomputed chart. The three historical M2 inputs also match the separately regenerated ones above.
 
 The negative sign is an **upper** pressure certificate over all ranks. The positive sign is a **lower** pressure certificate from a specified law on ranks one through four. These are different constructions. Keeping the same law at nearby exponents bounds the log surplus from below by \(G-(.602-c)D\), with \(G\) a gain lower bound and \(D\) a positive slope upper bound. It is enough to prove positive surplus **just above** the zero of this line; there is no claim of strict positive surplus at that zero.
 
@@ -161,4 +161,16 @@ for i in 0 1 2 3; do
 done
 python3 m1_clipped.py tails "$src" "$work/extra"
 python3 m1_clipped.py merge "$src" "$work/joined.gz" "$work/extra" "$work"/{0,1,2,3}.gz
+```
+
+#### Independent clipped input checks
+
+A second local reconstruction from `d60bb18` gave SHA-256 `e143678c0ce6a48888a827fe36ee9698b3016e5575f64ea65e95869e9feb50b1` (raw low cells) and `ac04161c28ad2aa51a676c471ca7a34baa80f083edc48c7a1d26202760b2ee74` (assembled transfer). [m1_transfer_check.py](m1_transfer_check.py) matched all 233,472 retained primitives to the raw rows, checked that each of 44,864 fine groups maps to just one intermediate group and each intermediate group to just one terminal group, and verified all 4,423,680 dimer corner inequalities. Indeed, at fixed multiplicity \(k\), atom \(x\) and normalized reserve cap \(B\), the inequality \(1-kx\le Bu\) is affine separately in the residual and width fraction on each tile. It suffices to test the four corners, including zero residual. The sentinel for an unbounded reserve discards the discount instead. Only 1–2 copies of the larger and 1–3 of the smaller atom can have positive remaining room: in the interior the respective costs exceed \(1/3\) and \(1/4\).
+
+For every one of 325,276 scale factors \(f\) (including repetitions), the checker verifies \(f/10^{12}\ge u_{\max}^{\Delta}\) via an upper log interval for \(\log(10^{12}/f)\) and a lower interval for \(\Delta\log(1/u_{\max})\). This covers the initial shift from \(77/128\) to `.60122` and all six further shifts. It does not take the input's floating grouping or a rounded decimal power as the bound.
+
+```bash
+out=$(mktemp -d)
+bash m1_replay.sh "$(git rev-parse --show-toplevel)" clip-input "$out/check"
+python3 m1_transfer_check.py "$out/check/prepared"
 ```
