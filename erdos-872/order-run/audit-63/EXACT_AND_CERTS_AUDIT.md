@@ -3,6 +3,12 @@
 Source snapshot: [`cf8a8df`](https://github.com/xa8zz/erdos-harness/tree/cf8a8df60a271d836cdeb2d5b27dd78871b9a529/erdos-872/order-run).
 The finite game and the two asymptotic calculations are separate checks. The finite data do not imply an asymptotic exponent.
 
+| Check | Result |
+|---|---|
+| Optimal play | All 200 pairs cross-checked, including the eight previously missing boards. |
+| Actual-game saving exponent | \(48007/80000\) reproduced; the independent moment enclosure also permits \(20529/34210\). |
+| Ideal crossing | Both chart builds and both pairs of signs reproduced. The sharper enclosure is \(0.60108794<c_{\rm clone,full}\le96252449402301881/159968636582790500\). |
+
 ## Finite result
 
 **Both starts are now cross-checked at every \(1\le n\le200\).** [The issue draft](ISSUE_708_SUBMISSION.md) and the indexed [L](L.txt) and [S](S.txt) files are ready to use. No issue comment or OEIS submission was made.
@@ -152,7 +158,9 @@ For the two target matrices, the reproduced directed gains in units of \(10^{-14
 
 [m1_clipped.py](m1_clipped.py) calls the rank-3/4 producers on \(192^2\cdot256+40^2\cdot48\cdot128=19,267,584\) primitives, splitting **profiles**, not measures. Each shard generates every primitive and uses the original `M1_PROFILE_PART` selector for a disjoint residue class of the 584 future profiles. The merge requires exactly those keys, the same 1,598-type dictionary, and the complete union. Hence no partial mass is rounded before adding across shards. A separate run computes the uniform `.9` moments and direct rank-5/6/7 caps. `make_clipped77_chart.join` sums the moments using the `.9` table's own type labels. Neither the `.6015625` labels nor a second copy of the old tail is used for this sum.
 
-Run in the audit directory, with Python 3.12 on Linux for the final gzip comparison. The four `shard` commands and the `tails` command are independent; each can use its own machine and temporary directory.
+**Byte-identical rebuild.** All 584 profiles were regenerated from scratch in 13 shards (12 of 45 profiles and one of 44). The unjoined rank-3/4 gzip had SHA-256 `2b63561f727d6717cd97350d5451b3f2902060e94cedd5fd25b569886408b4a1`. The separately rebuilt `.9` moment numerators were `0, 0, 13533220, 3043158133, 12520278630, 14779272320`. After joining these and the three fresh rank tails, the SHA-256 was `f33301a7e4c4c0e9549736d6170f7982f73a5509a29c026db0252cc4b40e1c79`; direct file comparison with the transfer input passed. An earlier four-way run did not finish before a worker expired. No fragment of that run was used in the successful rebuild.
+
+Run in the audit directory, with Python 3.12 on Linux for the final gzip comparison. The 13 `shard` commands and the `tails` command are independent; each can use its own machine and temporary directory.
 
 ```bash
 set -eu
@@ -161,11 +169,11 @@ src=$work/src
 mkdir "$src"
 git -C "$(git rev-parse --show-toplevel)" archive d60bb1879c6c7bf6ab12e275c2fb9a3ea9cc5817:erdos-872/order-run/m1-exact | tar -x -C "$src"
 export OMP_NUM_THREADS=64
-for i in 0 1 2 3; do
-    python3 m1_clipped.py shard "$src" "$work/$i.gz" "$i/4"
+for i in {0..12}; do
+    python3 m1_clipped.py shard "$src" "$work/$i.gz" "$i/13"
 done
 python3 m1_clipped.py tails "$src" "$work/extra"
-python3 m1_clipped.py merge "$src" "$work/joined.gz" "$work/extra" "$work"/{0,1,2,3}.gz
+python3 m1_clipped.py merge "$src" "$work/joined.gz" "$work/extra" "$work"/{0..12}.gz
 ```
 
 #### Independent clipped input checks
