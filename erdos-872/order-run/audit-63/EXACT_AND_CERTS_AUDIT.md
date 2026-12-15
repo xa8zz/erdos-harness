@@ -141,7 +141,12 @@ The rational endpoints should be used in place of the decimal equalities in the 
 
 The shorter decimals `0.6017032498966607` and `0.6016957539829202` are safe **upper** roundings, not literal prefixes. Also, the historical `399772f` report says that the standard chart job was launched but not counted as a success. The completed byte comparison is in `d3fb409`. These are reporting corrections, not changes to either rational certificate.
 
-For the two target matrices, the reported directed gains in units of \(10^{-14}\) are 94,941,418,874 and 97,339,641,076; the common upper slope in those units is 319,937,273,165,581. Substitution into \(2+2(G-(.602-c)D)\) gives the exact lower pressures \(500154769821204419/250000000000000000>2\) at `.6018` and \(6250004919377103961/3125000000000000000>2\) at `.601696` respectively. The first matrix alone would *not* certify the latter sign. On the other side the two clipped upper numerators satisfy \(1999584805^{6603}2000807132^{3397}<(2\cdot10^9)^{10000}\); the interpolation parameter \(3397/10000\) between `.60102` and `.60122` gives exactly `.60108794`. These are checks of the arithmetic implications; establishing their input bounds requires the full integrations.
+For the two target matrices, the reproduced directed gains in units of \(10^{-14}\) are 94,941,418,874 and 97,339,641,076; the common upper slope in those units is 319,937,273,165,581. Substitution into \(2+2(G-(.602-c)D)\) gives the exact lower pressures \(500154769821204419/250000000000000000>2\) at `.6018` and \(6250004919377103961/3125000000000000000>2\) at `.601696` respectively. The first matrix alone would *not* certify the latter sign.
+
+**Refined transfer reproduced.** The fresh 46,468/6,468/838-state computation matched all seven clipped upper numerators. In particular \(1999584805^{6603}2000807132^{3397}<(2\cdot10^9)^{10000}\); the interpolation parameter \(3397/10000\) between `.60102` and `.60122` gives exactly `.60108794`. Thus the sharper interval is
+\[
+0.60108794<c_{\mathrm{clone,full}}\le\frac{96252449402301881}{159968636582790500}.
+\]
 
 #### Rebuilding the late high chart
 

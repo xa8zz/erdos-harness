@@ -1,6 +1,6 @@
 # Erdős 872 — unrestricted ideal clone crossing
 
-**Result:** both standard signs and the byte-identical 7,077,888-cell M1 source chart reproduced. The refined positive sign and its improved right endpoint also reproduced. The refined negative transfer input and exact Hölder arithmetic reproduced; the full refined transfer had not returned a sign at this report's cutoff. No direction error found in the checked M1 calculations.
+**Result:** both standard signs and the byte-identical 7,077,888-cell M1 source chart reproduced. The refined transfer reproduced all seven pressure bounds, the exact Hölder sign, and the improved right endpoint from the fresh high-grid fixed-law matrix. No direction error found in the checked M1 calculations.
 
 Scope: pinned report `cf8a8df60a271d836cdeb2d5b27dd78871b9a529`; standard numerical source `60233af12167d977f1a5de5f11b64866b465bc10`, prior audit `399772f070db66500dfa4bf7015cef977fc81b91`, refined source `d60bb1879c6c7bf6ab12e275c2fb9a3ea9cc5817` (no M1 files changed between this and the pinned report). This is a certificate for the **ideal before-half** continuum model, not a certificate for an integer-game Shortener strategy, a physical gap, or an actual limiting exponent. The stocks/local games in the later commits are outside scope.
 
@@ -16,7 +16,7 @@ The exact commands are below; `m1_replay.sh` extracts the nominated commit into 
 | Standard negative transfer at `.601` | `OMP_NUM_THREADS=64 python3 upper_shapes.py .601 banked` | PASS, 24m54.459s; recomputed `1999911484/1000000000` on 31,565/5,188/646 states. Used the sealed banked chart, then matched its bytes to the independent source regeneration above. |
 | Standard positive fixed law | `env -u M1_USE_RECORDED_MATRIX M1_REPLAY_THREADS=8 bash replay.sh /tmp/m1-result .6018` | PASS, 13m20.792s, fresh matrix `92f60941e62ee55a90e98685ae94c78b86d53d8886d5dc86919f37d06ea588ea`. |
 | High positive fixed law | `env -u M1_USE_RECORDED_MATRIX M1_QUAD_REFINEMENT=high M1_REPLAY_THREADS=8 bash replay.sh /tmp/m1-result .601696` | PASS, 23m1.878s. Fresh matrix passed the source SHA-256 check for `9da3ad3a80ef89b4f2fb57d90684d2c2aaefa09006df42e3fce66faffb7f68fe`. |
-| Refined negative transfer | `OMP_NUM_THREADS=64 python3 -u replay_clipped77.py clip` | Fresh low and assembled transfer input passed the sealed hashes (assembled `ac04161c28ad2aa51a676c471ca7a34baa80f083edc48c7a1d26202760b2ee74`); 233,472 low cells retained, with 44,864/4,864/832 low groups before high proxies. Used the sealed 19,267,584-cell high chart. Full evaluation not completed at cutoff. |
+| Refined negative transfer | `OMP_NUM_THREADS=64 python3 -u replay_clipped77.py clip` | PASS, 37m31.414s, 46,468/6,468/838 states. Fresh low and assembled transfer input passed the sealed hashes (assembled `ac04161c28ad2aa51a676c471ca7a34baa80f083edc48c7a1d26202760b2ee74`); 233,472 low cells retained, with 44,864/4,864/832 low groups before high proxies. Used the sealed 19,267,584-cell high chart. |
 
 Observed fresh intermediate SHA-256: standard low cubature `d8ec7791eee2b0d11c6806cfa2959f2bda45ee49febc50befd4a6e3b92aca6f9`, standard complete transfer input `b7182f24e91f93f578c702ed2a92fa468074d68aa022157f49894b97f586b6d2`, clipped low cubature `e143678c0ce6a48888a827fe36ee9698b3016e5575f64ea65e95869e9feb50b1`. The freshly generated 7,077,888-cell merged primitive stream (3,145,728 rank three and 3,932,160 rank four) hashed `b3557ea58e60af4884592979a116d0796c5859a35672bcb31cdeb6eef10baef2`. Both lower jobs rebuilt 2,148,096 fine cells, 26,627 grouped body cells, and 1,324,800 trimer vertex-chart entries; all six input checks passed independently on both workers. The recorded cost gzip files were not used and were removed from the scratch trees while the solvers ran.
 
@@ -51,6 +51,12 @@ The inherited `.9` whole-root moment was newly evaluated with pinned `a2-upper/b
 
 * Standard claims: \(A=1999911484/10^9<2\). Even without invoking continuity, \(A^{59999}21<2^{60000}\) gives a strict sign at \(36060299/60000000>.601\) by same-path Hölder. From \(G=94941418874/10^{14}\), \(D=319937273165581/10^{14}\), one obtains \(P(.6018)\ge500154769821204419/250000000000000000>2\). The exact zero of the **lower log bound**, not of the true pressure, is \(96253648513402881/159968636582790500\). The surrogate is strictly positive just to its right, establishing a weak upper endpoint.
 * Refined claims: \(G=97339641076/10^{14}\) with the same \(D\) gives \(P(.601696)\ge6250004919377103961/3125000000000000000>2\), hence upper endpoint \(96252449402301881/159968636582790500\). For the lower endpoint use the transfer bounds \(1999584805/10^9\) at `.60102` and \(2000807132/10^9\) at `.60122`. Exact comparison of \(1999584805^{6603}2000807132^{3397}\) with \((2\cdot10^9)^{10000}\) is strict in the advertised direction, and the interpolated argument is exactly `.60108794`. This is Hölder on the **same true finite-word support/coupon product** before taking roots, not on clipped profile entries, changing witnesses, or the filled LP rows.
+
+From the fresh transfer stdout, `m1_independent.py --clip-log` and `check_clipped_crossing.py` both accepted all seven upper numerators, with common denominator \(10^9\):
+
+| \(c\) | .60122 | .60118 | .60114 | .60110 | .60107 | .60104 | .60102 |
+|---|---|---|---|---|---|---|---|
+| Upper numerator | 2000807132 | 2000563880 | 2000319185 | 2000074367 | 1999890681 | 1999707111 | 1999584805 |
 
 On the fresh standard and high matrices the independent law check obtained \(G\ge94941418896/10^{14}\) and \(G\ge97339641098/10^{14}\) respectively, both with \(D\le319937273154496/10^{14}\), stronger than the reported values. The certified stationary \(\ell^1\) error is \(<10^{-24}\) in both cases. The report deliberately retains the nominated, weaker rational endpoints.
 
