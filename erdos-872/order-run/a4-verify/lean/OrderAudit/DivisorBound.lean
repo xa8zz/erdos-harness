@@ -10,7 +10,7 @@ theorem legal_start (n : ℕ) : legalMoves (startPos n) = Finset.Icc 2 n := by
   ext t
   simp [mem_legalMoves, IsPrimitive, startPos]
 
-private theorem upper_dvd_eq {n t y : ℕ} (ht : n < 2*t) (hyn : y ≤ n) (hy : 0 < y)
+theorem upper_dvd_eq {n t y : ℕ} (ht : n < 2*t) (hyn : y ≤ n) (hy : 0 < y)
     (h : t ∣ y) : y = t := by
   obtain ⟨k, rfl⟩ := h
   cases k with
@@ -44,32 +44,49 @@ private theorem start_slot_card {n t : ℕ} (ht2 : 2 ≤ t) (htn : t ≤ n) (hbi
   rw [start_slots ht2 htn hbig, Finset.card_erase_of_mem htt, Finset.card_erase_of_mem h1]
   omega
 
-/-- For every upper-half target family, Prolonger can force this lower
-bound on the official minimax length, against all legal Shortener replies. -/
-theorem upper_half_target_sum {n : ℕ} (F : Finset ℕ)
+theorem upper_half_target_sum_from {n : ℕ} (s : GamePos n) (disj : Disjoint s.claimed s.pool)
+    (F : Finset ℕ) (legal : F ⊆ legalMoves s)
     (upper : ∀ t ∈ F, 2 ≤ t ∧ t ≤ n ∧ n < 2*t) :
-    ∑ t ∈ F, (1/2 : ℚ) ^ (t.divisors.card - 2) ≤ (L n : ℚ) := by
+    (s.claimed.card : ℚ) + ∑ t ∈ F, (1/2 : ℚ) ^ (t.divisors.card - 2) ≤ (gameLength s : ℚ) := by
   classical
   let R := (legalMoves (startPos n)).card
-  have legal : F ⊆ legalMoves (startPos n) := by
+  have sub (t : ℕ) : slots s t ⊆ slots (startPos n) t := by
+    intro x hx
+    obtain ⟨hx, h⟩ := Finset.mem_filter.mp hx
+    refine Finset.mem_filter.mpr ⟨?_, h⟩
     rw [legal_start]
-    exact fun t ht => Finset.mem_Icc.mpr ⟨(upper t ht).1, (upper t ht).2.1⟩
+    exact (mem_legalMoves.mp hx).2.1 (Finset.mem_insert_self _ _)
   have anti : Incomparable F := fun a ha b hb hab h =>
     hab (upper_dvd_eq (upper a ha).2.2 (upper b hb).2.1 (by have := (upper b hb).1; omega) h).symm
   have rank (t : ℕ) (_ : t ∈ F) : (slots (startPos n) t).card ≤ R :=
     Finset.card_le_card (Finset.filter_subset _ _)
-  have natBound := TargetGame.lower F legal anti rank
-  have ratBound : (∑ t ∈ F, (2:ℚ)^(R-(slots (startPos n) t).card)) ≤ (2:ℚ)^R * L n := by
+  have natBound := TargetGame.lower_from s disj F legal anti
+    (fun t ht => (Finset.card_le_card (sub t)).trans (rank t ht))
+  have ratBound : (2:ℚ)^R * s.claimed.card + (∑ t ∈ F, (2:ℚ)^(R-(slots s t).card)) ≤
+      (2:ℚ)^R * gameLength s := by
     unfold bank at natBound
     exact_mod_cast natBound
   apply (mul_le_mul_iff_right₀ (show (0:ℚ) < 2^R by positivity)).mp
-  rw [Finset.mul_sum]
-  refine le_trans (le_of_eq (Finset.sum_congr rfl (fun t ht => ?_))) ratBound
+  rw [mul_add, Finset.mul_sum]
+  refine le_trans (add_le_add le_rfl (Finset.sum_le_sum fun t ht => ?_)) ratBound
+  refine le_trans (le_of_eq ?_) (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2)
+    (Nat.sub_le_sub_left (Finset.card_le_card (sub t)) R))
   have h := upper t ht
   rw [← start_slot_card h.1 h.2.1 h.2.2]
   have hp : (2:ℚ)^R = 2^(R-(slots (startPos n) t).card) * 2^(slots (startPos n) t).card := by
     rw [← pow_add, Nat.sub_add_cancel (rank t ht)]
   rw [hp, div_pow, one_pow]
   field_simp
+
+/-- For every upper-half target family, Prolonger can force this lower
+bound on the official minimax length, against all legal Shortener replies. -/
+theorem upper_half_target_sum {n : ℕ} (F : Finset ℕ)
+    (upper : ∀ t ∈ F, 2 ≤ t ∧ t ≤ n ∧ n < 2*t) :
+    ∑ t ∈ F, (1/2 : ℚ) ^ (t.divisors.card - 2) ≤ (L n : ℚ) := by
+  have legal : F ⊆ legalMoves (startPos n) := by
+    rw [legal_start]
+    exact fun t ht => Finset.mem_Icc.mpr ⟨(upper t ht).1, (upper t ht).2.1⟩
+  simpa [L, startPos] using upper_half_target_sum_from (startPos n) (by simp [startPos])
+    F legal upper
 
 end OrderAudit

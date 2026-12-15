@@ -1,8 +1,8 @@
-import OrderAudit.DivisorBound
+import OrderAudit.ShortenerLower
 
-/-! The actual minimax value dominates the upper-half divisor sum, and hence
-every fixed multiple of `n (log log n)^k / log n`. The prime incidence
-argument uses Chebyshev's bounds, not an assumed prime number theorem. -/
+/-! The Prolonger-first minimax value dominates the upper-half divisor sum.
+Both starters beat every fixed multiple of `n (log log n)^k / log n`.
+The prime incidence argument uses Chebyshev's bounds, not an assumed PNT. -/
 
 open Filter Finset Real Erdos872 Erdos872.PartsIArith
 
@@ -306,15 +306,81 @@ theorem uniform_lower :
     _ = (Lower.shell n (256 * 2 ^ k)).card * (1 / 2 : ℝ) ^ (256 * 2 ^ k) * log n := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (Lower.shell_le n _ (by omega)) hlog.le
 
-theorem dominates_loglog (k : ℕ) (A : ℝ) :
-    ∀ᶠ n : ℕ in atTop, A * n * log (log n) ^ k / log n ≤ (L n : ℝ) := by
-  obtain ⟨N, _, h⟩ := uniform_lower
+private theorem short_factor (k : ℕ) :
+    (8 : ℝ) * 2 ^ k * 2 ^ (12 * 2 ^ k) * 2 ^ (4 * (256 * 2 ^ k)) *
+      (4 * ((256 * 2 ^ k : ℕ) : ℝ)) ≤ 2 ^ (1049 * 2 ^ k) := by
+  have hk : 3 + k + 12 * 2 ^ k + 4 * (256 * 2 ^ k) + 10 + k ≤ 1049 * 2 ^ k := by
+    have := k.lt_two_pow_self
+    omega
+  refine le_trans (le_of_eq ?_) (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hk)
+  push_cast
+  simp only [pow_add]
+  ring
+
+theorem uniform_short :
+    ∃ N : ℕ, 4 ≤ N ∧ ∀ k n : ℕ, N ^ (2 ^ k) ≤ n →
+      (n : ℝ) * log (log n) ^ k / 2 ^ (1049 * 2 ^ k) / log n ≤ (shortFirst n : ℝ) := by
+  obtain ⟨M, _, h⟩ := Lower.shell_growth
+  obtain ⟨B, hB⟩ := eventually_atTop.1 (Lower.loglog_tendsto.eventually (eventually_ge_atTop 4))
+  refine ⟨4 * (M + B + 8), by omega, fun k n hn => ?_⟩
+  let m := n / 4
+  let r := 256 * 2 ^ k
+  have hn' : 4 * (M + B + 8) ≤ n := (Nat.le_self_pow (by positivity) _).trans hn
+  have hm : M ^ (2 ^ k) ≤ m := by
+    apply (Nat.le_div_iff_mul_le (by decide : 0 < 4)).mpr
+    rw [mul_comm]
+    rw [mul_pow] at hn
+    exact (Nat.mul_le_mul (Nat.le_self_pow (by positivity) _)
+      (Nat.pow_le_pow_left (by omega) _)).trans hn
+  have hs : n.sqrt ≤ m := by
+    have hm8 : 8 ≤ m := by dsimp [m]; omega
+    have hm' : n < 4 * (m + 1) := by dsimp [m]; omega
+    simpa using Nat.sqrt_le_sqrt (show n ≤ m * m by nlinarith)
+  have hn4 : 4 ≤ n := by omega
+  have hH := hB n (by omega)
+  have h0 : 0 ≤ log (log n) := by linarith
+  have hlog := log_pos (show (1 : ℝ) < n by exact_mod_cast (by omega : 1 < n))
+  have hmn : log (m : ℝ) ≤ log n := log_le_log
+    (by exact_mod_cast (show 0 < m by dsimp [m]; omega)) (by exact_mod_cast Nat.div_le_self n 4)
+  have hsize : (m : ℝ) * log (log m) ^ k ≤
+      2 ^ (12 * 2 ^ k) * ((Lower.shell m r).card * log n) := by
+    have hs' := (h k m hm).trans (mul_le_mul_of_nonneg_left hmn (by positivity))
+    rwa [one_div, inv_pow, mul_assoc, inv_mul_le_iff₀ (by positivity)] at hs'
+  have hcount : ((Lower.shell m r).card : ℝ) ≤ 2 ^ (4 * r) * shortFirst n * (4 * (r : ℝ)) := by
+    exact_mod_cast shortFirst_lower (r := r) (show 2 ≤ n by omega)
+      (Lower.shell m r) fun t ht => mem_filter.mp ht
+  have hmn' : (n : ℝ) ≤ 8 * m := by exact_mod_cast (show n ≤ 8 * m by dsimp [m]; omega)
+  have hH' : log (log n) ≤ 2 * log (log m) := by linarith [Lower.half_loglog hn4 hH hs]
+  rw [div_le_iff₀ hlog, div_le_iff₀ (by positivity), mul_comm (_ * log n)]
+  calc
+    _ ≤ 8 * m * (2 * log (log m)) ^ k := by gcongr
+    _ = 8 * 2 ^ k * ((m : ℝ) * log (log m) ^ k) := by ring
+    _ ≤ 8 * 2 ^ k * (2 ^ (12 * 2 ^ k) * ((Lower.shell m r).card * log n)) := by gcongr
+    _ ≤ 8 * 2 ^ k * (2 ^ (12 * 2 ^ k) * (2 ^ (4 * r) * shortFirst n * (4 * (r : ℝ)) * log n)) := by
+      gcongr
+    _ = 8 * 2 ^ k * 2 ^ (12 * 2 ^ k) * 2 ^ (4 * r) * (4 * (r : ℝ)) *
+      (shortFirst n * log n) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (short_factor k) (by positivity)
+
+private theorem dominates {V : ℕ → ℕ} {C : ℕ}
+    (hV : ∃ N : ℕ, 4 ≤ N ∧ ∀ k n : ℕ, N ^ (2 ^ k) ≤ n →
+      (n : ℝ) * log (log n) ^ k / 2 ^ (C * 2 ^ k) / log n ≤ (V n : ℝ))
+    (k : ℕ) (A : ℝ) : ∀ᶠ n : ℕ in atTop, A * n * log (log n) ^ k / log n ≤ (V n : ℝ) := by
+  obtain ⟨N, _, h⟩ := hV
   filter_upwards [eventually_ge_atTop (N ^ (2 ^ (k + 1))), Lower.loglog_tendsto.eventually
-    (eventually_ge_atTop (A * 2 ^ (268 * 2 ^ (k + 1)))), Lower.loglog_tendsto.eventually
+    (eventually_ge_atTop (A * 2 ^ (C * 2 ^ (k + 1)))), Lower.loglog_tendsto.eventually
     (eventually_ge_atTop 0)] with n hn hn' hH
   refine le_trans (div_le_div_of_nonneg_right ?_ (log_natCast_nonneg n)) (h _ n hn)
   rw [le_div_iff₀ (by positivity), pow_succ (log (log n))]
   linarith [mul_le_mul_of_nonneg_right hn' (show 0 ≤ (n : ℝ) * log (log n) ^ k by positivity)]
+
+theorem dominates_loglog (k : ℕ) (A : ℝ) :
+    ∀ᶠ n : ℕ in atTop, A * n * log (log n) ^ k / log n ≤ (L n : ℝ) :=
+  dominates uniform_lower k A
+
+theorem short_dominates_loglog (k : ℕ) (A : ℝ) :
+    ∀ᶠ n : ℕ in atTop, A * n * log (log n) ^ k / log n ≤ (shortFirst n : ℝ) :=
+  dominates uniform_short k A
 
 private theorem choose_rank {x : ℝ} (hx : 256 ≤ x) :
     ∃ k : ℕ, 256 * (2 : ℝ) ^ k ≤ x ∧ log x / log 2 - 9 ≤ (k : ℝ) := by
@@ -358,10 +424,13 @@ private theorem rank_ready {N k n : ℕ} (hN : 4 ≤ N) (hn : 4 ≤ n)
   push_cast
   exact (mul_le_mul hpow hH hN'.le h0.le).trans (by rwa [← pow_two])
 
-theorem growing_rank_lower :
+private theorem growing_rank {V : ℕ → ℕ} {C : ℕ} {D : ℝ}
+    (hV : ∃ N : ℕ, 4 ≤ N ∧ ∀ k n : ℕ, N ^ (2 ^ k) ≤ n →
+      (n : ℝ) * log (log n) ^ k / 2 ^ (C * 2 ^ k) / log n ≤ (V n : ℝ))
+    (hC : C * log 2 ≤ 256 * D) (hD : 0 ≤ D) :
     ∀ᶠ n : ℕ in atTop, let H := log (log n)
-      (n : ℝ) * exp (log H * (log (log H) / log 2 - 10)) / log n ≤ (L n : ℝ) := by
-  obtain ⟨N, hN, h⟩ := uniform_lower
+      (n : ℝ) * exp (log H * (log (log H) / log 2 - (9 + D))) / log n ≤ (V n : ℝ) := by
+  obtain ⟨N, hN, h⟩ := hV
   filter_upwards [eventually_ge_atTop 4, Lower.loglog_tendsto.eventually
     (eventually_ge_atTop (log N)), (tendsto_log_atTop.comp Lower.loglog_tendsto).eventually
     (eventually_ge_atTop 256)] with n hn hH hx
@@ -369,10 +438,10 @@ theorem growing_rank_lower :
   have h0 : 0 < H := (log_pos (show (1 : ℝ) < N by exact_mod_cast (by omega : 1 < N))).trans_le hH
   change 256 ≤ log H at hx
   obtain ⟨k, hk, hk'⟩ := choose_rank hx
-  have hpow : (268 : ℝ) * 2 ^ k * log 2 ≤ log H := by
-    have hb := mul_le_mul_of_nonneg_left log_two_lt_d9.le (show 0 ≤ (2 : ℝ) ^ k by positivity)
-    linarith
-  have hgain : exp (log H * (log (log H) / log 2 - 10)) ≤ H ^ k / 2 ^ (268 * 2 ^ k) := by
+  have hpow : C * (2 : ℝ) ^ k * log 2 ≤ D * log H := by
+    linarith [mul_le_mul_of_nonneg_left hC (show 0 ≤ (2 : ℝ) ^ k by positivity),
+      mul_le_mul_of_nonneg_left hk hD]
+  have hgain : exp (log H * (log (log H) / log 2 - (9 + D))) ≤ H ^ k / 2 ^ (C * 2 ^ k) := by
     rw [← le_log_iff_exp_le (by positivity), log_div (by positivity) (by positivity),
       log_pow, log_pow]
     push_cast
@@ -382,9 +451,26 @@ theorem growing_rank_lower :
   rw [mul_div_assoc]
   exact mul_le_mul_of_nonneg_left hgain (by positivity)
 
+theorem growing_rank_lower :
+    ∀ᶠ n : ℕ in atTop, let H := log (log n)
+      (n : ℝ) * exp (log H * (log (log H) / log 2 - 10)) / log n ≤ (L n : ℝ) := by
+  simpa only [show (9 : ℝ) + 1 = 10 by norm_num] using
+    growing_rank (D := 1) uniform_lower (by push_cast; linarith [log_two_lt_d9]) zero_le_one
+
+theorem short_growing_rank_lower :
+    ∀ᶠ n : ℕ in atTop, let H := log (log n)
+      (n : ℝ) * exp (log H * (log (log H) / log 2 - 12)) / log n ≤ (shortFirst n : ℝ) := by
+  simpa only [show (9 : ℝ) + 3 = 12 by norm_num] using
+    growing_rank (D := 3) uniform_short (by push_cast; linarith [log_two_lt_d9]) (by norm_num)
+
 end OrderAudit
 
 #print axioms OrderAudit.upper_half_real
 #print axioms OrderAudit.uniform_lower
 #print axioms OrderAudit.dominates_loglog
 #print axioms OrderAudit.growing_rank_lower
+#print axioms OrderAudit.shortFirst_sum
+#print axioms OrderAudit.shortFirst_lower
+#print axioms OrderAudit.uniform_short
+#print axioms OrderAudit.short_dominates_loglog
+#print axioms OrderAudit.short_growing_rank_lower
