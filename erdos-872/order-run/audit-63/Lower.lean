@@ -220,67 +220,171 @@ private theorem each_prime {k n r M : ℕ} {c : ℝ} (hc : 0 < c)
 theorem loglog_tendsto : Tendsto (fun n : ℕ => log (log n)) atTop atTop :=
   tendsto_log_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
 
-theorem shell_growth (k : ℕ) :
-    ∃ r : ℕ, 0 < r ∧ ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop,
-      c * n * log (log n) ^ k ≤ (shell n r).card * log n := by
+private theorem step {k n r M : ℕ} {c : ℝ} (hr : 0 < r) (hc : 0 < c)
+    (hi : ∀ m : ℕ, M ≤ m → c * m * log (log m) ^ k ≤ (shell m r).card * log m)
+    (hn : 4 ≤ n) (hH : 4 ≤ log (log n)) (hM : M ≤ n.sqrt) :
+    c / (16 * r * 2 ^ k) * n * log (log n) ^ (k + 1) ≤ (shell n (2 * r)).card * log n := by
+  have hs : 2 ≤ n.sqrt := Nat.le_sqrt.mpr hn
+  have hsum := sum_le_sum (s := primesUpTo n.sqrt) (each_prime hc hi hn hH hM)
+  rw [← mul_sum, ← sum_mul] at hsum
+  have hrec : log (log n) / 4 ≤ ∑ p ∈ primesUpTo n.sqrt, 1 / (p : ℝ) := by
+    linarith [half_loglog hn hH le_rfl, reciprocals n.sqrt hs]
+  have hbound : (∑ p ∈ primesUpTo n.sqrt, ((shell (n / p) r).card : ℝ)) ≤
+      (shell n (2 * r)).card * (2 * (r : ℝ)) := by
+    exact_mod_cast incidence n r (primesUpTo n.sqrt) fun p hp => (mem_filter.mp hp).2
+  have hr' : 0 < 2 * (r : ℝ) := by positivity
+  have h0 : 0 ≤ log (log n) := by linarith
+  apply (mul_le_mul_iff_left₀ hr').mp
+  calc
+    _ = c * (n / 2 : ℝ) * (log (log n) / 2) ^ k * (log (log n) / 4) := by
+      rw [pow_succ, div_pow]
+      field_simp
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hrec (by positivity)
+    _ ≤ _ := hsum
+    _ ≤ _ := by
+      have h := mul_le_mul_of_nonneg_right hbound (log_natCast_nonneg n)
+      linarith
+
+private theorem coefficient (k : ℕ) :
+    (1 / 2 : ℝ) ^ (12 * 2 ^ (k + 1)) ≤
+      (1 / 2 : ℝ) ^ (12 * 2 ^ k) / (16 * ((256 * 2 ^ k : ℕ) : ℝ) * 2 ^ k) := by
+  have h : 12 * 2 ^ k + (12 + k + k) ≤ 12 * 2 ^ (k + 1) := by
+    rw [pow_succ]
+    have := k.lt_two_pow_self
+    omega
+  refine (pow_le_pow_of_le_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) h).trans ?_
+  rw [pow_add, pow_add, pow_add]
+  simp only [one_div, inv_pow]
+  push_cast
+  exact le_of_eq (by ring)
+
+theorem shell_growth :
+    ∃ N : ℕ, 4 ≤ N ∧ ∀ k n : ℕ, N ^ (2 ^ k) ≤ n →
+      (1 / 2 : ℝ) ^ (12 * 2 ^ k) * n * log (log n) ^ k ≤
+        (shell n (256 * 2 ^ k)).card * log n := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    ((many_primes.and (eventually_ge_atTop 4)).and (loglog_tendsto.eventually
+      (eventually_ge_atTop 4)))
+  refine ⟨N, (hN N le_rfl).1.2, ?_⟩
+  intro k
   induction k with
   | zero =>
-    refine ⟨256, by norm_num, 1 / 2048, by norm_num, ?_⟩
-    filter_upwards [many_primes, eventually_ge_atTop 2] with n hn hn'
-    have h : ((primesUpTo n \ primesUpTo (n / 128)).card : ℝ) ≤ (shell n 256).card * 256 := by
+    intro n hn
+    simp only [pow_zero, pow_one, mul_one] at hn ⊢
+    have h := (hN n hn).1.1
+    have h' : ((primesUpTo n \ primesUpTo (n / 128)).card : ℝ) ≤ (shell n 256).card * 256 := by
       exact_mod_cast seed n
-    rw [pow_zero]
-    linarith [mul_le_mul_of_nonneg_right h (log_natCast_nonneg n)]
+    norm_num
+    linarith [mul_le_mul_of_nonneg_right h' (log_natCast_nonneg n)]
   | succ k ih =>
-    obtain ⟨r, hr, c, hc, hi⟩ := ih
-    obtain ⟨M, hM⟩ := eventually_atTop.1 hi
-    refine ⟨2 * r, by omega, c / (16 * r * 2 ^ k), by positivity, ?_⟩
-    filter_upwards [eventually_ge_atTop (M * M), eventually_ge_atTop 4,
-      loglog_tendsto.eventually (eventually_ge_atTop 4)] with n hn hn' hH
-    have hs : 2 ≤ n.sqrt := Nat.le_sqrt.mpr hn'
-    have hsum := sum_le_sum (s := primesUpTo n.sqrt)
-      (each_prime hc hM hn' hH (Nat.le_sqrt.mpr hn))
-    rw [← mul_sum, ← sum_mul] at hsum
-    have hrec : log (log n) / 4 ≤ ∑ p ∈ primesUpTo n.sqrt, 1 / (p : ℝ) := by
-      linarith [half_loglog hn' hH le_rfl, reciprocals n.sqrt hs]
-    have hbound : (∑ p ∈ primesUpTo n.sqrt, ((shell (n / p) r).card : ℝ)) ≤
-        (shell n (2 * r)).card * (2 * (r : ℝ)) := by
-      exact_mod_cast incidence n r (primesUpTo n.sqrt) fun p hp => (mem_filter.mp hp).2
-    have hr' : 0 < 2 * (r : ℝ) := by positivity
+    intro n hn
+    obtain ⟨⟨_, hn4⟩, hH⟩ := hN n ((Nat.le_self_pow (by positivity) _).trans hn)
+    have hM : N ^ (2 ^ k) ≤ n.sqrt := by
+      rwa [Nat.le_sqrt', ← pow_mul, ← pow_succ]
+    rw [show 256 * 2 ^ (k + 1) = 2 * (256 * 2 ^ k) by ring]
+    refine le_trans ?_ (step (by positivity) (by positivity) ih hn4 hH hM)
     have h0 : 0 ≤ log (log n) := by linarith
-    apply (mul_le_mul_iff_left₀ hr').mp
-    calc
-      _ = c * (n / 2 : ℝ) * (log (log n) / 2) ^ k * (log (log n) / 4) := by
-        rw [pow_succ, div_pow]
-        field_simp
-        ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hrec (by positivity)
-      _ ≤ _ := hsum
-      _ ≤ _ := by
-        have h := mul_le_mul_of_nonneg_right hbound (log_natCast_nonneg n)
-        linarith
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (coefficient k) (by positivity)) (by positivity)
 
 end Lower
 
-theorem dominates_loglog (k : ℕ) (A : ℝ) :
-    ∀ᶠ n : ℕ in atTop, A * n * log (log n) ^ k / log n ≤ (L n : ℝ) := by
-  obtain ⟨r, _, c, hc, h⟩ := Lower.shell_growth (k + 1)
-  let b : ℝ := (1 / 2 : ℝ) ^ r
-  have hb : 0 < b := by unfold b; positivity
-  filter_upwards [h, eventually_ge_atTop 2, Lower.loglog_tendsto.eventually
-    (eventually_ge_atTop (A / (c * b))), Lower.loglog_tendsto.eventually
-    (eventually_ge_atTop 0)] with n hn hn' hA hH
+theorem uniform_lower :
+    ∃ N : ℕ, 4 ≤ N ∧ ∀ k n : ℕ, N ^ (2 ^ k) ≤ n →
+      (n : ℝ) * log (log n) ^ k / 2 ^ (268 * 2 ^ k) / log n ≤ (L n : ℝ) := by
+  obtain ⟨N, hN, h⟩ := Lower.shell_growth
+  refine ⟨N, hN, fun k n hn => ?_⟩
+  have hn' : 4 ≤ n := hN.trans ((Nat.le_self_pow (by positivity) _).trans hn)
   have hlog := log_pos (show (1 : ℝ) < n by exact_mod_cast (by omega : 1 < n))
-  have hA' := (div_le_iff₀ (mul_pos hc hb)).mp hA
   rw [div_le_iff₀ hlog]
   calc
-    _ ≤ log (log n) * (c * b) * n * log (log n) ^ k := by gcongr
-    _ = c * n * log (log n) ^ (k + 1) * b := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right hn hb.le
-    _ = (Lower.shell n r).card * b * log n := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right (Lower.shell_le n r hn') hlog.le
+    _ = (1 / 2 : ℝ) ^ (12 * 2 ^ k) * n * log (log n) ^ k * (1 / 2 : ℝ) ^ (256 * 2 ^ k) := by
+      rw [show 268 * 2 ^ k = 12 * 2 ^ k + 256 * 2 ^ k by ring, pow_add, one_div, inv_pow, inv_pow]
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (h k n hn) (by positivity)
+    _ = (Lower.shell n (256 * 2 ^ k)).card * (1 / 2 : ℝ) ^ (256 * 2 ^ k) * log n := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (Lower.shell_le n _ (by omega)) hlog.le
+
+theorem dominates_loglog (k : ℕ) (A : ℝ) :
+    ∀ᶠ n : ℕ in atTop, A * n * log (log n) ^ k / log n ≤ (L n : ℝ) := by
+  obtain ⟨N, _, h⟩ := uniform_lower
+  filter_upwards [eventually_ge_atTop (N ^ (2 ^ (k + 1))), Lower.loglog_tendsto.eventually
+    (eventually_ge_atTop (A * 2 ^ (268 * 2 ^ (k + 1)))), Lower.loglog_tendsto.eventually
+    (eventually_ge_atTop 0)] with n hn hn' hH
+  refine le_trans (div_le_div_of_nonneg_right ?_ (log_natCast_nonneg n)) (h _ n hn)
+  rw [le_div_iff₀ (by positivity), pow_succ (log (log n))]
+  linarith [mul_le_mul_of_nonneg_right hn' (show 0 ≤ (n : ℝ) * log (log n) ^ k by positivity)]
+
+private theorem choose_rank {x : ℝ} (hx : 256 ≤ x) :
+    ∃ k : ℕ, 256 * (2 : ℝ) ^ k ≤ x ∧ log x / log 2 - 9 ≤ (k : ℝ) := by
+  have h2 : 0 < log 2 := log_pos (by norm_num)
+  have h : 8 ≤ log x / log 2 := by
+    rw [le_div_iff₀ h2]
+    have hp := log_le_log (by norm_num : (0 : ℝ) < 2 ^ 8)
+      (show (2 : ℝ) ^ 8 ≤ x by norm_num; exact hx)
+    rw [log_pow] at hp
+    norm_num at hp
+    exact hp
+  let k := ⌊log x / log 2 - 8⌋₊
+  have hl : (k : ℝ) ≤ log x / log 2 - 8 := Nat.floor_le (by linarith)
+  have hu : log x / log 2 - 8 < (k : ℝ) + 1 := Nat.lt_floor_add_one _
+  refine ⟨k, ?_, by linarith⟩
+  have hp : (k : ℝ) + 8 ≤ log x / log 2 := by linarith
+  have he : (256 : ℝ) * 2 ^ k = 2 ^ (k + 8) := by rw [pow_add]; ring
+  rw [he, ← log_le_log_iff (by positivity) (by linarith : 0 < x), log_pow]
+  push_cast
+  exact (le_div_iff₀ h2).mp hp
+
+private theorem rank_ready {N k n : ℕ} (hN : 4 ≤ N) (hn : 4 ≤ n)
+    (hH : log N ≤ log (log n)) (hk : 256 * (2 : ℝ) ^ k ≤ log (log (log n))) :
+    N ^ (2 ^ k) ≤ n := by
+  let H := log (log n)
+  have hN' : 0 < log (N : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < N))
+  have h0 : 0 < H := hN'.trans_le hH
+  have he : 2 * log H ≤ H := by
+    have h := log_le_sub_one_of_pos (show 0 < H / 2 by positivity)
+    rw [log_div h0.ne' (by norm_num)] at h
+    linarith [log_two_lt_d9]
+  have hs : H ^ 2 ≤ log n := by
+    rw [← log_le_log_iff (by positivity) (log_pos (by exact_mod_cast (by omega : 1 < n))), log_pow]
+    norm_num
+    exact he
+  have hpow : (2 : ℝ) ^ k ≤ H := by
+    change 256 * (2 : ℝ) ^ k ≤ log H at hk
+    linarith [log_le_sub_one_of_pos h0]
+  suffices (N : ℝ) ^ (2 ^ k : ℕ) ≤ n by exact_mod_cast this
+  rw [← log_le_log_iff (by positivity) (by positivity), log_pow]
+  push_cast
+  exact (mul_le_mul hpow hH hN'.le h0.le).trans (by rwa [← pow_two])
+
+theorem growing_rank_lower :
+    ∀ᶠ n : ℕ in atTop, let H := log (log n)
+      (n : ℝ) * exp (log H * (log (log H) / log 2 - 10)) / log n ≤ (L n : ℝ) := by
+  obtain ⟨N, hN, h⟩ := uniform_lower
+  filter_upwards [eventually_ge_atTop 4, Lower.loglog_tendsto.eventually
+    (eventually_ge_atTop (log N)), (tendsto_log_atTop.comp Lower.loglog_tendsto).eventually
+    (eventually_ge_atTop 256)] with n hn hH hx
+  let H := log (log n)
+  have h0 : 0 < H := (log_pos (show (1 : ℝ) < N by exact_mod_cast (by omega : 1 < N))).trans_le hH
+  change 256 ≤ log H at hx
+  obtain ⟨k, hk, hk'⟩ := choose_rank hx
+  have hpow : (268 : ℝ) * 2 ^ k * log 2 ≤ log H := by
+    have hb := mul_le_mul_of_nonneg_left log_two_lt_d9.le (show 0 ≤ (2 : ℝ) ^ k by positivity)
+    linarith
+  have hgain : exp (log H * (log (log H) / log 2 - 10)) ≤ H ^ k / 2 ^ (268 * 2 ^ k) := by
+    rw [← le_log_iff_exp_le (by positivity), log_div (by positivity) (by positivity),
+      log_pow, log_pow]
+    push_cast
+    linarith [mul_le_mul_of_nonneg_left hk' (show 0 ≤ log H by linarith)]
+  refine le_trans (div_le_div_of_nonneg_right ?_ (log_natCast_nonneg n))
+    (h k n (rank_ready hN hn hH hk))
+  rw [mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left hgain (by positivity)
 
 end OrderAudit
 
 #print axioms OrderAudit.upper_half_real
+#print axioms OrderAudit.uniform_lower
 #print axioms OrderAudit.dominates_loglog
+#print axioms OrderAudit.growing_rank_lower
