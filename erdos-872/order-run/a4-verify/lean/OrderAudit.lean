@@ -13,6 +13,7 @@ import OrderAudit.BandDraft
 import OrderAudit.MajorityCost
 import OrderAudit.TaggedBatches
 import OrderAudit.BothStarts
+import OrderAudit.ShortenerLower
 import OrderAudit.Matrix545
 import OrderAudit.Matrix550
 

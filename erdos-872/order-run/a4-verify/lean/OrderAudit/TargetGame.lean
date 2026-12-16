@@ -160,20 +160,26 @@ private theorem step_ready {n R K : ℕ} {p : GamePos n} (h : Ready R K p)
 
 /-- Denominator-free minimax theorem for any incomparable family of initially
 legal targets, using all genuine blockers rather than a prescribed heuristic. -/
-theorem lower {n R : ℕ} (F : Finset ℕ) (hf : F ⊆ legalMoves (startPos n))
-    (anti : Incomparable F) (rank : ∀ t ∈ F, (slots (startPos n) t).card ≤ R) :
-    ∑ t ∈ F, bank R (startPos n) t ≤ 2^R * L n := by
-  let K := ∑ t ∈ F, bank R (startPos n) t
+theorem lower_from {n R : ℕ} (s : GamePos n) (disj : Disjoint s.claimed s.pool)
+    (F : Finset ℕ) (hf : F ⊆ legalMoves s)
+    (anti : Incomparable F) (rank : ∀ t ∈ F, (slots s t).card ≤ R) :
+    2^R * s.claimed.card + ∑ t ∈ F, bank R s t ≤ 2^R * gameLength s := by
+  let K := 2^R * s.claimed.card + ∑ t ∈ F, bank R s t
   let I := fun (b : Bool) (p : GamePos n) => if b then Ready R K p else
     (legalMoves p = ∅ → K ≤ 2^R*p.claimed.card) ∧ ∀ x ∈ legalMoves p, Ready R K (applyMove p x)
-  apply lower_of_certificate I
-  · exact ⟨by simp [startPos], F, hf, anti, rank, by simp [K, startPos]⟩
+  apply lower_of_certificate_from s I
+  · exact ⟨disj, F, hf, anti, rank, le_rfl⟩
   · intro turn p h he
     cases turn
     · exact h.1 he
     · exact stop_ready h he
   · exact fun _ h hl => step_ready h hl
   · exact fun _ h => h.2
+
+theorem lower {n R : ℕ} (F : Finset ℕ) (hf : F ⊆ legalMoves (startPos n))
+    (anti : Incomparable F) (rank : ∀ t ∈ F, (slots (startPos n) t).card ≤ R) :
+    ∑ t ∈ F, bank R (startPos n) t ≤ 2^R * L n :=
+  (Nat.le_add_left _ _).trans (lower_from (startPos n) (by simp [startPos]) F hf anti rank)
 
 end
 

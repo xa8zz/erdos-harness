@@ -9,13 +9,13 @@ open Erdos872
 /-- A Prolonger certificate. At a Prolonger node it suffices to select one
 legal move; at a Shortener node *every* legal reply must preserve the
 certificate. `goal` and `scale` allow denominator-free potential bounds. -/
-theorem lower_of_certificate {n goal scale : ℕ} (I : Bool → GamePos n → Prop)
-    (init : I true (startPos n))
+theorem lower_of_certificate_from {n goal scale : ℕ} (s : GamePos n) (I : Bool → GamePos n → Prop)
+    (init : I true s)
     (stop : ∀ turn p, I turn p → legalMoves p = ∅ → goal ≤ scale * p.claimed.card)
     (pick : ∀ p, I true p → (legalMoves p).Nonempty →
       ∃ f ∈ legalMoves p, I false (applyMove p f))
     (reply : ∀ p, I false p → ∀ x ∈ legalMoves p, I true (applyMove p x)) :
-    goal ≤ scale * L n := by
+    goal ≤ scale * gameLength s := by
   classical
   suffices h : ∀ fuel turn (p : GamePos n), p.pool.card ≤ fuel → I turn p →
       goal ≤ scale * gameValueAux fuel turn p by
@@ -51,6 +51,15 @@ theorem lower_of_certificate {n goal scale : ℕ} (I : Bool → GamePos n → Pr
         have hrec := ih false _ (fuel' x hx) hnext
         simpa [gameValueAux, hne, f] using hrec.trans (Nat.mul_le_mul_left scale hmax)
     · simpa [gameValueAux, hne] using stop turn p hi (Finset.not_nonempty_iff_eq_empty.mp hne)
+
+theorem lower_of_certificate {n goal scale : ℕ} (I : Bool → GamePos n → Prop)
+    (init : I true (startPos n))
+    (stop : ∀ turn p, I turn p → legalMoves p = ∅ → goal ≤ scale * p.claimed.card)
+    (pick : ∀ p, I true p → (legalMoves p).Nonempty →
+      ∃ f ∈ legalMoves p, I false (applyMove p f))
+    (reply : ∀ p, I false p → ∀ x ∈ legalMoves p, I true (applyMove p x)) :
+    goal ≤ scale * L n :=
+  lower_of_certificate_from (startPos n) I init stop pick reply
 
 /-- A quantitative bound on the robust envelope immediately bounds the
 official Prolonger-first value; no redefinition of the game is needed. -/
