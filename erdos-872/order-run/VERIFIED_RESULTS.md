@@ -8,7 +8,9 @@ $$
 
 The bounds below do not determine the exact order of $L_i(n)$ or prove that $\alpha_i(n)$ converges.
 
-## Tier A — End-to-End Axiom-Free Lean 4.33.1 Proofs
+## Tier A — End-to-End Lean Proofs
+
+[PALOMAR-2026-12-19-000072 v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-19-000072&version=1) registers eleven theorems from the standalone port at [`xa8zz/erdos-872-order-lean@81a7c747`](https://github.com/xa8zz/erdos-872-order-lean/tree/81a7c747c77d23c5fe6444d221736664a7d66bc7), checked by Lean 4.37.0, Con-Ron, and NanoDa. The original Lean 4.33.1 proofs are linked below. The entry does not cover the Tier B exponent bounds.
 
 The proofs use `Erdos872.L` from the [`FormalConjectures.ErdosProblems.«872»` module](https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/872.lean#L1-L152) verbatim. `OrderAudit.shortFirst` uses the same position, fuel, and evaluation function and changes only the initial mover. The listed theorem closures have zero `sorry` and depend only on `[propext, Classical.choice, Quot.sound]`: no problem-specific axioms or numerical certificate inputs.
 
