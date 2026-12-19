@@ -76,8 +76,11 @@ artifact until the paper is rewritten around the new result.
 
 ## December 2026 Quantitative Order Update
 
+[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-19-000072.svg)](https://palomar-registry.org/entry?id=PALOMAR-2026-12-19-000072&version=1)
+
 The [verified results index](https://github.com/xa8zz/erdos-harness/blob/erdos-872-order/erdos-872/order-run/VERIFIED_RESULTS.md) records bounds for both starters in the original game. The exact order remains open.
 
+- **Palomar:** [PALOMAR-2026-12-19-000072 v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-19-000072&version=1) registers eleven theorems from the standalone Lean 4.37.0 port, checked by Lean, Con-Ron, and NanoDa.
 - **End-to-end Lean 4.33.1:** The [upper proof](https://github.com/xa8zz/erdos-harness/blob/erdos-872-order/erdos-872/order-run/audit-63/lean/Power/Upper.lean) gives $O(n/(1+\log n)^{1/5000})$. The [lower proof](https://github.com/xa8zz/erdos-harness/blob/erdos-872-order/erdos-872/order-run/audit-63/Lower.lean) gives an eventual lower bound stronger than every fixed multiple of $n(\log\log n)^k/\log n$ for each fixed $k$. Neither proof uses problem-specific axioms.
 - **Computer-assisted bounds:** The [repaired enclosure](https://github.com/xa8zz/erdos-harness/blob/erdos-872-order/erdos-872/order-run/VERIFIED_RESULTS.md#tier-b--independently-audited-computer-assisted-proofs) puts the liminf and limsup of $\log(n/L_i(n))/\log\log n$ in $[0.60008759,0.601696]$ for each starter. The two starters share these limits inferior and superior; convergence is not proved. The full analytic transfers are not formalized in Lean.
 - **Exact finite values:** Both minimax sequences for $1\le n\le200$ are in the [update to `teorth/erdosproblems#708`](https://github.com/teorth/erdosproblems/issues/708#issuecomment-7733739289).
